@@ -34,10 +34,11 @@ npm run test:codex   # needs the codex CLI >= 0.147
 
 ## Changelog
 
-The changelog follows the [Keep a Changelog](https://keepachangelog.com/) format. CI generates
-entries from PR titles into the `[Unreleased]` section. Add the `skip-changelog` label if the change
-doesn't warrant one (for example CI or docs-only changes). Adding the label _after_ a changelog
-commit was generated reverts that commit.
+The changelog follows the [Keep a Changelog](https://keepachangelog.com/) format. For PRs that
+change `plugins/` or `skills/`, CI generates an entry from the PR title into the `[Unreleased]`
+section; PRs that only touch tooling, workflows or docs get none. Add the `skip-changelog` label if
+a plugin change doesn't warrant an entry. Adding the label _after_ a changelog commit was generated
+reverts that commit.
 
 ## Commit messages
 

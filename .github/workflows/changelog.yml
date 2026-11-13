@@ -108,7 +108,7 @@ jobs:
           if [ -n "$changed" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
-          echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Detect skill changes
@@ -118,10 +118,17 @@ jobs:
           && steps.check.outputs.modified == 'false'
           && steps.plugin.outputs.changed == 'true'
         run: |
-          added=$(git diff --no-renames --name-only --diff-filter=A origin/${{ github.base_ref }}...HEAD -- 'skills/**/SKILL.md' \
-            | sed 's|skills/||; s|/SKILL.md||' | sort | jq -R . | jq -sc .)
-          removed=$(git diff --no-renames --name-only --diff-filter=D origin/${{ github.base_ref }}...HEAD -- 'skills/**/SKILL.md' \
-            | sed 's|skills/||; s|/SKILL.md||' | sort | jq -R . | jq -sc .)
+          base="origin/${{ github.base_ref }}"
+          # Users see skills by frontmatter name (elastic:<name>), not by the
+          # synced skills/<category>/<dir> path, so list them by name.
+          skill_names() { # <ref>; reads SKILL.md paths on stdin
+            while IFS= read -r path; do
+              name=$(git show "$1:$path" | awk '/^---/{n++; next} n==1 && /^name:/{sub(/^name:[ \t]*/, ""); gsub(/["\x27]/, ""); print; exit}')
+              echo "${name:-$path}"
+            done | sort | jq -R . | jq -sc .
+          }
+          added=$(git diff --no-renames --name-only --diff-filter=A "$base"...HEAD -- 'skills/**/SKILL.md' | skill_names HEAD)
+          removed=$(git diff --no-renames --name-only --diff-filter=D "$base"...HEAD -- 'skills/**/SKILL.md' | skill_names "$base")
           echo "added=$added" >> "$GITHUB_OUTPUT"
           echo "removed=$removed" >> "$GITHUB_OUTPUT"
 

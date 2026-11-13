@@ -127,11 +127,7 @@ export function checkLicenseHeaders(root: string, fix = false): string[] {
   return missing;
 }
 
-const isMain =
-  typeof process !== 'undefined' &&
-  process.argv[1] === fileURLToPath(import.meta.url);
-
-if (isMain) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const fix = process.argv.includes('--fix');
   const missing = checkLicenseHeaders(root, fix);

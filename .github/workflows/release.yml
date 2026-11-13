@@ -119,11 +119,14 @@ jobs:
           if "## [Unreleased]" not in content:
               exit(0)
 
-          content = content.replace(
-              "## [Unreleased]",
-              f"## [Unreleased]\n\n## [{version}] - {today}",
-              1,
-          )
+          # Entries under [Unreleased] move to the new version. If there are
+          # none, say so rather than leaving an empty section.
+          head, _, rest = content.partition("## [Unreleased]")
+          unreleased, sep, tail = rest.partition("\n## [")
+          section = f"## [{version}] - {today}"
+          if not unreleased.strip():
+              section += "\n\nNo notable changes."
+          content = f"{head}## [Unreleased]\n\n{section}{unreleased}{sep}{tail}"
 
           with open("CHANGELOG.md", "w") as f:
               f.write(content)

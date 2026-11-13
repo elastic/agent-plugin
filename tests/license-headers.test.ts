@@ -28,7 +28,7 @@ import {
   hasHashHeader,
   hashHeader,
   withHashHeader,
-} from '../scripts/check-license-headers';
+} from '../scripts/check-license-headers.ts';
 
 const OLD_HEADER = `# Licensed to Elasticsearch B.V. under one or more contributor
 # license agreements. Elasticsearch B.V. licenses this file to you under

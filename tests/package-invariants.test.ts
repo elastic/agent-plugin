@@ -101,6 +101,26 @@ describe('plugin.json', () => {
     expect(ui.category).toBeTruthy();
   });
 
+  it('has at most 20 capabilities of at most 120 chars [SUB]', () => {
+    const capabilities = ui.capabilities as string[];
+    expect(capabilities.length).toBeLessThanOrEqual(20);
+    for (const c of capabilities) expect(c.length).toBeLessThanOrEqual(120);
+  });
+
+  it('brand color is #RRGGBB with at least 2:1 contrast against white [SUB]', () => {
+    expect(ui.brandColor).toMatch(/^#[0-9A-Fa-f]{6}$/);
+    // WCAG relative luminance; contrast against white = 1.05 / (L + 0.05).
+    const channel = (hex: string): number => {
+      const c = parseInt(hex, 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    };
+    const [r, g, b] = [1, 3, 5].map((i) =>
+      channel((ui.brandColor as string).slice(i, i + 2)),
+    );
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    expect(1.05 / (luminance + 0.05)).toBeGreaterThanOrEqual(2);
+  });
+
   it('has the four https listing URLs MCP review requires [SUB]', () => {
     for (const key of [
       'websiteURL',
@@ -166,14 +186,10 @@ describe('built skills', () => {
 
   it('ships every synced skill, from every category', () => {
     expect(built.sort()).toEqual(source.map((s) => s.name).sort());
+    // Categories are whatever upstream syncs; a new one must ship, not fail.
     const categories = new Set(source.map((s) => s.source.split('/')[1]));
-    expect([...categories].sort()).toEqual([
-      'cloud',
-      'elasticsearch',
-      'kibana',
-      'observability',
-      'security',
-    ]);
+    expect(categories.size).toBeGreaterThan(0);
+    for (const c of categories) expect(c).toMatch(/^[a-z0-9-]+$/);
   });
 
   it.each(built)('%s meets the Agent Skills spec [SKL]', (dir) => {

@@ -50,8 +50,9 @@ npm run package     # dist/elastic-codex-plugin-<version>.zip
 ## Git and GitHub
 
 - Use `gh` for GitHub operations, and push branches to `origin` (no forks).
-- Conventional Commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`). The PR title becomes
-  the changelog entry; label `skip-changelog` to opt out.
+- Conventional Commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`). When a PR touches
+  `plugins/` or `skills/`, its title becomes the changelog entry; label `skip-changelog` to opt out.
+  PRs that only touch tooling, workflows or docs get no entry.
 - Changes land on `main` via pull request. Never force-push `main`.
 
 ## AI attribution
