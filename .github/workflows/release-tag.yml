@@ -27,6 +27,9 @@ on:
     branches: [main]
     paths:
       - 'plugins/elastic/plugin.json'
+  # Recovery: re-run tagging for the current version if a release run failed
+  # after the release PR merged (the marketplace already points at the tag).
+  workflow_dispatch:
 
 env:
   # renovate: datasource=npm depName=@openai/codex
@@ -57,6 +60,21 @@ jobs:
           manifest=plugins/elastic/plugin.json
           version=$(jq -r '.version' "$manifest")
           tag="v${version}"
+
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "Release '$tag' already exists; nothing to do."
+              echo "is_release=false" >> "$GITHUB_OUTPUT"
+            else
+              echo "Manual run: releasing current version $version."
+              {
+                echo "is_release=true"
+                echo "version=$version"
+                echo "tag=$tag"
+              } >> "$GITHUB_OUTPUT"
+            fi
+            exit 0
+          fi
 
           if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
             echo "New branch push; cannot compare versions."

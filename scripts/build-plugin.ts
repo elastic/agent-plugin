@@ -58,6 +58,16 @@ export interface SourceSkill {
 export function listSourceSkills(repoRoot: string): SourceSkill[] {
   const base = join(repoRoot, SOURCE_DIR);
   if (!existsSync(base)) throw new Error(`${SOURCE_DIR}/ not found`);
+  // Anything other than skills/<category>/<dir>/SKILL.md means the upstream
+  // layout changed; fail rather than silently dropping skills.
+  for (const f of readdirSync(base, { recursive: true }) as string[]) {
+    const parts = f.replace(/\\/g, '/').split('/');
+    if (parts[parts.length - 1] === 'SKILL.md' && parts.length !== 3) {
+      throw new Error(
+        `${SOURCE_DIR}/${parts.join('/')}: expected ${SOURCE_DIR}/<category>/<dir>/SKILL.md`,
+      );
+    }
+  }
   const skills: SourceSkill[] = [];
   for (const category of readdirSync(base, { withFileTypes: true })) {
     if (!category.isDirectory()) continue;

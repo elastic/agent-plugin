@@ -201,7 +201,8 @@ const SEMVER_RE =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/;
 const SKILL_NAME_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const HEX_COLOR_RE = /^#[0-9A-Fa-f]{6}$/;
-const ICON_EXTENSIONS = ['.png', '.svg', '.jpg', '.jpeg', '.webp'];
+// OpenAI also accepts JPEG and WebP; we only ship (and can measure) PNG and SVG.
+const ICON_EXTENSIONS = ['.png', '.svg'];
 
 function isHttpsUrl(u: unknown): u is string {
   if (typeof u !== 'string') return false;
@@ -244,12 +245,13 @@ export function imageSize(
   }
   if (ext === '.svg') {
     const text = readFileSync(path, 'utf-8');
-    const vb = /viewBox="\s*[-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)\s*"/.exec(
-      text,
-    );
+    const vb =
+      /viewBox=["']\s*[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)\s*["']/.exec(
+        text,
+      );
     if (vb) return { width: Number(vb[1]), height: Number(vb[2]) };
-    const w = /<svg[^>]*\swidth="([\d.]+)"/.exec(text);
-    const h = /<svg[^>]*\sheight="([\d.]+)"/.exec(text);
+    const w = /<svg[^>]*\swidth=["']([\d.]+)(?:px)?["']/.exec(text);
+    const h = /<svg[^>]*\sheight=["']([\d.]+)(?:px)?["']/.exec(text);
     if (w && h) return { width: Number(w[1]), height: Number(h[1]) };
   }
   return undefined;
@@ -295,9 +297,13 @@ export function validatePlugin(root: string): string[] {
       `${PLUGIN_MANIFEST}: author.name is required, ≤${LIMITS.authorNameMax} chars`,
     );
   }
-  for (const key of ['homepage', 'repository'] as const) {
-    if (m[key] !== undefined && !isHttpsUrl(m[key])) {
-      err(`${PLUGIN_MANIFEST}: ${key} must be an https URL`);
+  for (const [key, value] of [
+    ['homepage', m.homepage],
+    ['repository', m.repository],
+    ['author.url', m.author?.url],
+  ] as const) {
+    if (value !== undefined && (!isHttpsUrl(value) || value.length > 2048)) {
+      err(`${PLUGIN_MANIFEST}: ${key} must be an https URL (≤2048 chars)`);
     }
   }
   // Apps and lifecycle hooks block public submission. [SUB]
@@ -314,11 +320,25 @@ export function validatePlugin(root: string): string[] {
     }
   }
 
+  // No hidden files anywhere in the package (they would ship in the ZIP).
+  for (const f of listFiles(root)) {
+    if (f.split('/').some((seg) => seg.startsWith('.'))) {
+      err(`hidden file ${f} must not be in the plugin package`);
+    }
+  }
+
   // --- extensions.com.openai ----------------------------------------------
   const ext = m.extensions?.['com.openai'];
   if (!ext) {
     err(`${PLUGIN_MANIFEST}: extensions["com.openai"] is required`);
   } else {
+    // Reviewer access is entered in the dashboard; the upload rejects these. [SUB]
+    const review = (ext.review ?? {}) as Record<string, unknown>;
+    for (const k of ['test_credentials', 'reviewer_instructions']) {
+      if (k in review || k in ext) {
+        err(`extensions["com.openai"]: ${k} must not be in the package`);
+      }
+    }
     errors.push(...validateInterface(root, ext.interface));
     errors.push(...validateReview(ext));
     if (
@@ -445,7 +465,7 @@ function validateInterface(root: string, i: unknown): string[] {
       continue;
     }
     if (!ICON_EXTENSIONS.includes(extname(p).toLowerCase())) {
-      err(`interface.${key} ${p} must be PNG, JPEG, WebP or SVG`);
+      err(`interface.${key} ${p} must be PNG or SVG`);
     }
     if (statSync(path).size > LIMITS.iconBytesMax) {
       err(`interface.${key} ${p} exceeds 5 MiB`);
@@ -456,7 +476,8 @@ function validateInterface(root: string, i: unknown): string[] {
     } else if (
       size.width !== size.height ||
       size.width < LIMITS.iconPxMin ||
-      size.width > LIMITS.iconPxMax
+      // The upper bound applies to raster images only. [SUB]
+      (extname(p).toLowerCase() !== '.svg' && size.width > LIMITS.iconPxMax)
     ) {
       err(
         `interface.${key} ${p} is ${size.width}x${size.height}; must be square, ${LIMITS.iconPxMin}-${LIMITS.iconPxMax}px`,
@@ -597,11 +618,6 @@ function validateSkills(root: string): string[] {
     for (const k of Object.keys(fm)) {
       if (!SKILL_FRONTMATTER_KEYS.includes(k)) {
         err(`${where}: frontmatter key "${k}" is not in the Agent Skills spec`);
-      }
-    }
-    for (const f of listFiles(join(base, e.name))) {
-      if (f.split('/').some((seg) => seg.startsWith('.'))) {
-        err(`${where}: hidden file ${f} is not allowed`);
       }
     }
   }

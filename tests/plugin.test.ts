@@ -162,6 +162,15 @@ describe('buildSkills', () => {
     expect(() => buildSkills(repo)).toThrow(/duplicate skill name "same"/);
   });
 
+  it('fails on a SKILL.md at an unexpected depth instead of dropping it', () => {
+    const repo = tempDir();
+    writeSkill(join(repo, 'skills/a/one'), 'name: one\ndescription: x');
+    writeSkill(join(repo, 'skills/a/group/deep'), 'name: deep\ndescription: x');
+    expect(() => buildSkills(repo)).toThrow(
+      /skills\/a\/group\/deep\/SKILL.md: expected skills\/<category>\/<dir>\/SKILL.md/,
+    );
+  });
+
   it('checkSkillsInSync reports missing, changed and unexpected files', () => {
     const repo = tempDir();
     writeSkill(join(repo, 'skills/a/one'), 'name: one\ndescription: x', {
@@ -367,6 +376,30 @@ describe('validateRepo', () => {
     }
   });
 
+  it('rejects reviewer credentials and instructions in the package', () => {
+    const errors = fixture((_, p) =>
+      editManifest(p, (j) => {
+        j.extensions['com.openai'].review.test_credentials = 'user:pass';
+        j.extensions['com.openai'].reviewer_instructions = 'log in as';
+      }),
+    );
+    expect(errors).toMatch(/test_credentials must not be in the package/);
+    expect(errors).toMatch(/reviewer_instructions must not be in the package/);
+  });
+
+  it('accepts large square SVG icons and single-quoted viewBox', () => {
+    const errors = fixture((_, p) => {
+      writeFileSync(
+        join(p, 'assets/big.svg'),
+        "<svg viewBox='0 0 8000 8000'></svg>",
+      );
+      editInterface(p, (i) => {
+        i.composerIcon = './assets/big.svg';
+      });
+    });
+    expect(errors).toBe('');
+  });
+
   it('rejects Codex-format leftovers, apps and hooks', () => {
     const errors = fixture((_, p) => {
       mkdirSync(join(p, '.codex-plugin'));
@@ -424,7 +457,9 @@ describe('validateRepo', () => {
     expect(errors).toMatch(
       /skills\/extra: frontmatter key "version" is not in the Agent Skills spec/,
     );
-    expect(errors).toMatch(/skills\/hidden: hidden file .env is not allowed/);
+    expect(errors).toMatch(
+      /hidden file skills\/hidden\/.env must not be in the plugin package/,
+    );
   });
 
   it('pins marketplace entries to the release tag, with valid policy and category', () => {
@@ -435,8 +470,16 @@ describe('validateRepo', () => {
         j.plugins[0].category = 'Productivity';
       }),
     );
-    expect(errors).toMatch(
-      /source must be \{"source":"git-subdir","url":"https:\/\/github.com\/elastic\/codex-plugin.git","path":"plugins\/elastic","ref":"v0.0.0"\}/,
+    const version = JSON.parse(
+      readFileSync(join(pluginRoot, PLUGIN_MANIFEST), 'utf-8'),
+    ).version as string;
+    expect(errors).toContain(
+      `source must be ${JSON.stringify({
+        source: 'git-subdir',
+        url: 'https://github.com/elastic/codex-plugin.git',
+        path: 'plugins/elastic',
+        ref: `v${version}`,
+      })}`,
     );
     expect(errors).toMatch(/policy.installation must be one of/);
     expect(errors).toMatch(/policy.authentication must be one of/);

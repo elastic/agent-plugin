@@ -1,2 +1,11 @@
 Elastic Codex Plugin
 Copyright 2026 Elastic Technologies Inc.
+
+---
+This product includes the following third-party files, used for validation only
+and not included in the distributed plugin package:
+
+Agent Plugins Specification JSON schemas (schemas/agent-plugins/1.0.0/)
+https://github.com/agentplugins/agent-plugins-spec
+Copyright the Agent Plugins Specification contributors.
+Licensed under the Apache License, Version 2.0.

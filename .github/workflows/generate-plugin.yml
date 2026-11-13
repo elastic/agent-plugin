@@ -28,6 +28,12 @@ on:
       - 'plugins/elastic/skills/**'
       - 'scripts/build-plugin.ts'
 
+# Shared with changelog.yml: both bots push to the PR branch, so run them
+# one at a time per PR to avoid rejected pushes and rebase conflicts.
+concurrency:
+  group: pr-bot-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
 permissions:
   contents: write
   actions: write # dispatch CI after the bot commit

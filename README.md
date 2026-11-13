@@ -22,6 +22,10 @@ codex plugin marketplace add elastic/codex-plugin
 codex plugin add elastic@elastic
 ```
 
+> [!NOTE]
+> Until the repository is public and the first release (`v0.1.0`) is tagged, these commands only
+> work for people with read access to `elastic/codex-plugin`, and only after that tag exists.
+
 Skills are namespaced as `elastic:<skill>` (for example `elastic:elasticsearch-esql`). The
 marketplace is pinned to the latest release tag, so `main` can move ahead without affecting
 installed users. `codex plugin marketplace upgrade elastic` picks up a new release.
