@@ -1,0 +1,97 @@
+# Copyright Elastic Technologies Inc. and/or licensed to Elastic Technologies Inc. under one
+# or more contributor license agreements. See the NOTICE file distributed with
+# this work for additional information regarding copyright
+# ownership. Elastic Technologies Inc. licenses this file to you under
+# the Apache License, Version 2.0 (the "License"); you may
+# not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# Manual: open a release PR that bumps the plugin version, points the
+# marketplace at the new tag, fills OpenAI release notes from the changelog, and
+# stamps the changelog. Merging it triggers release-tag.yml.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (X.Y.Z, one patch/minor/major bump)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  release-pr:
+    name: Create Release PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check tag does not already exist
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if git rev-parse "v${INPUT_VERSION}" >/dev/null 2>&1; then
+            echo "::error::Tag 'v${INPUT_VERSION}' already exists"
+            exit 1
+          fi
+
+      - name: Prepare release (version, marketplace ref, release notes, changelog)
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: node scripts/prepare-release.ts "$INPUT_VERSION"
+
+      - name: Validate
+        run: npm run validate
+
+      - name: Create release branch and PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          branch="automation/release-v${INPUT_VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$branch"
+          git add plugins/elastic/plugin.json .agents/plugins/marketplace.json CHANGELOG.md
+          git commit -m "release: v${INPUT_VERSION}"
+          git push origin "$branch"
+          # Pushes and PRs made with GITHUB_TOKEN don't trigger push/pull_request
+          # workflows; workflow_dispatch is the exception, so start CI explicitly.
+          gh workflow run ci.yml --ref "$branch"
+
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "release: v${INPUT_VERSION}" \
+            --body "Automated release PR for v${INPUT_VERSION}.
+
+          - Bumps \`plugins/elastic/plugin.json\` to ${INPUT_VERSION} and points the marketplace at \`v${INPUT_VERSION}\`.
+          - Sets \`publication.release_notes\` (imported by the OpenAI plugin directory) from the changelog; edit it here if needed.
+
+          Merging tags \`v${INPUT_VERSION}\` and publishes a GitHub Release with \`elastic-codex-plugin-${INPUT_VERSION}.zip\`. Codex marketplace users get the new version once the tag exists." \
+            --label "skip-changelog"
