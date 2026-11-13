@@ -1,0 +1,22 @@
+{
+  "name": "elastic",
+  "interface": {
+    "displayName": "Elastic"
+  },
+  "plugins": [
+    {
+      "name": "elastic",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/elastic/codex-plugin.git",
+        "path": "plugins/elastic",
+        "ref": "v0.0.0"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

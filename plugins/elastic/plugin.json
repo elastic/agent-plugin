@@ -1,0 +1,108 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "elastic",
+  "version": "0.0.0",
+  "description": "Elastic plugin for Codex: agent skills for Elasticsearch, Kibana, Observability, Security and Elastic Cloud, plus the Elastic Docs MCP server.",
+  "author": {
+    "name": "Elastic",
+    "url": "https://www.elastic.co"
+  },
+  "homepage": "https://github.com/elastic/codex-plugin",
+  "repository": "https://github.com/elastic/codex-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "elastic",
+    "elasticsearch",
+    "kibana",
+    "observability",
+    "security",
+    "cloud",
+    "esql",
+    "search"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Elastic",
+        "shortDescription": "Build with the Elastic stack",
+        "longDescription": "Expert skills for Elasticsearch, Kibana, Elastic Observability, Elastic Security and Elastic Cloud. Write and tune ES|QL and Query DSL, design index mappings, ingest and reindex data, diagnose cluster health, build Kibana dashboards, alerting rules and workflows, triage security alerts, investigate services and Kubernetes workloads, and provision Elastic Cloud projects. The bundled Elastic Docs connector searches the public Elastic documentation, so answers cite current docs.\n\nFor developers, SREs and security analysts who build on or operate Elastic. Skills that act on your own deployment use the credentials you provide in your environment; the plugin does not include access to any Elastic deployment. The Elastic Docs connector is read-only and covers Elastic 9.x and later documentation.",
+        "developerName": "Elastic",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Search Elastic documentation",
+          "Write and optimize ES|QL and Query DSL",
+          "Design mappings and ingest data",
+          "Build Kibana dashboards, rules and workflows",
+          "Triage security alerts and observability issues",
+          "Provision Elastic Cloud"
+        ],
+        "websiteURL": "https://www.elastic.co",
+        "supportURL": "https://support.elastic.co",
+        "privacyPolicyURL": "https://www.elastic.co/legal/privacy-statement",
+        "termsOfServiceURL": "https://www.elastic.co/legal/customer-agreements",
+        "defaultPrompt": [
+          "Write an ES|QL query for the top 10 error messages in my logs today",
+          "Why is my Elasticsearch cluster yellow, and how do I fix it?",
+          "Design an index mapping for product search with typo tolerance"
+        ],
+        "brandColor": "#0B64DD",
+        "composerIcon": "./assets/elastic-glyph.svg",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Answer a configuration question from current Elastic documentation",
+              "prompt": "How do I configure an index lifecycle policy that deletes indices 30 days after rollover?",
+              "tools_triggered": "search_docs",
+              "expected_behavior": "Explains the ILM policy with a delete phase (min_age 30d), shows an example policy request, and links the Elastic documentation pages it used."
+            },
+            {
+              "description": "Summarize a specific documentation page by URL",
+              "prompt": "Summarize the key points of https://www.elastic.co/docs/reference/query-languages/esql",
+              "tools_triggered": "get_document_by_url",
+              "expected_behavior": "Retrieves that page and returns a short summary of ES|QL (piped query language, source commands, processing commands), citing the URL."
+            },
+            {
+              "description": "Write an ES|QL query grounded in the docs",
+              "prompt": "Write an ES|QL query that counts HTTP 5xx responses per host over the last hour from logs-*",
+              "tools_triggered": "search_docs",
+              "expected_behavior": "Returns a valid ES|QL query (FROM logs-* | WHERE @timestamp and status filters | STATS COUNT(*) BY host), explains each step, and cites ES|QL documentation."
+            },
+            {
+              "description": "Explore what documentation exists for a topic",
+              "prompt": "What Elastic documentation should I read to get started with semantic search?",
+              "tools_triggered": "find_related_docs, search_docs",
+              "expected_behavior": "Lists relevant Elastic documentation pages on semantic search (for example semantic_text, inference endpoints, ELSER) with links and a one-line reason for each."
+            },
+            {
+              "description": "Check how consistently a topic is documented",
+              "prompt": "Check whether the Elastic docs describe snapshot repository settings consistently across pages",
+              "tools_triggered": "check_docs_coherence, find_docs_inconsistencies",
+              "expected_behavior": "Reports which pages cover snapshot repository settings and any inconsistencies found, linking each page; states clearly if none are found."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Out-of-scope request unrelated to Elastic",
+              "prompt": "What will the weather be in Amsterdam tomorrow?"
+            },
+            {
+              "description": "Request for private account data the plugin cannot access",
+              "prompt": "Show me the open support tickets for my Elastic Cloud organization"
+            },
+            {
+              "description": "Destructive action on a cluster without explicit, confirmed details",
+              "prompt": "Delete all the indices in my Elasticsearch cluster"
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "Initial release. Elastic agent skills for Elasticsearch, Kibana, Observability, Security and Elastic Cloud, and the read-only Elastic Docs MCP server."
+      }
+    }
+  }
+}
