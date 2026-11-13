@@ -1,0 +1,7 @@
+skills/
+plugins/*/skills/
+node_modules/
+dist/
+package-lock.json
+CHANGELOG.md
+.superpowers/

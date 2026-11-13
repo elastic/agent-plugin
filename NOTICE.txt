@@ -1,0 +1,2 @@
+Elastic Codex Plugin
+Copyright 2026 Elastic Technologies Inc.
