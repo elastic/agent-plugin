@@ -1,0 +1,189 @@
+/*
+ * Copyright Elastic Technologies Inc. and/or licensed to Elastic Technologies Inc. under one
+ * or more contributor license agreements. See the NOTICE file distributed with
+ * this work for additional information regarding copyright
+ * ownership. Elastic Technologies Inc. licenses this file to you under
+ * the Apache License, Version 2.0 (the "License"); you may
+ * not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+/**
+ * Invariants of the built plugin package (`npm test` builds first).
+ *
+ * Codex has no offline validator; scripts/codex-smoke-test.sh covers the real
+ * loader. These tests pin the rules that the loader doesn't enforce but OpenAI's
+ * public submission does, with their sources:
+ *  [SUB] https://developers.openai.com/plugins/deploy/submission#manifest-fields
+ *  [SKL] https://agentskills.io/specification
+ */
+
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from '@jest/globals';
+import {
+  listSourceSkills,
+  parseFrontmatter,
+  PLUGIN_DIR,
+} from '../scripts/build-plugin.ts';
+
+/* eslint-disable @typescript-eslint/no-explicit-any -- JSON manifests */
+type Json = Record<string, any>;
+
+const repoRoot = fileURLToPath(new URL('..', import.meta.url));
+const pluginDir = join(repoRoot, PLUGIN_DIR);
+const readJson = (p: string): Json =>
+  JSON.parse(readFileSync(join(pluginDir, p), 'utf-8')) as Json;
+
+const manifest = readJson('plugin.json');
+const openai = manifest.extensions['com.openai'] as Json;
+const ui = openai.interface as Json;
+
+/** Width/height from a PNG header or an SVG viewBox. */
+function iconSize(path: string): { width: number; height: number } {
+  const buf = readFileSync(path);
+  if (path.endsWith('.png')) {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  const vb = /viewBox=["'][-\d.]+\s+[-\d.]+\s+([\d.]+)\s+([\d.]+)["']/.exec(
+    buf.toString('utf-8'),
+  );
+  if (!vb) throw new Error(`${path}: no viewBox`);
+  return { width: Number(vb[1]), height: Number(vb[2]) };
+}
+
+describe('plugin.json', () => {
+  it('uses the Agent Plugins 1.0.0 schema (the only one Codex supports)', () => {
+    expect(manifest.$schema).toBe(
+      'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
+    );
+  });
+
+  it('has only Agent Plugins root keys', () => {
+    const allowed = [
+      '$schema',
+      'name',
+      'version',
+      'description',
+      'author',
+      'homepage',
+      'repository',
+      'license',
+      'keywords',
+      'extensions',
+    ];
+    expect(Object.keys(manifest).filter((k) => !allowed.includes(k))).toEqual(
+      [],
+    );
+  });
+
+  it('has a submittable name and a semver version', () => {
+    expect(manifest.name).toBe('elastic');
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('listing text is within submission limits [SUB]', () => {
+    expect(ui.displayName.length).toBeLessThanOrEqual(30);
+    expect(ui.shortDescription.length).toBeLessThanOrEqual(30);
+    expect(ui.longDescription.length).toBeLessThanOrEqual(4000);
+    expect(ui.developerName.length).toBeLessThanOrEqual(80);
+    expect(manifest.description.length).toBeLessThanOrEqual(4000);
+    expect(ui.category).toBeTruthy();
+  });
+
+  it('has the four https listing URLs MCP review requires [SUB]', () => {
+    for (const key of [
+      'websiteURL',
+      'supportURL',
+      'privacyPolicyURL',
+      'termsOfServiceURL',
+    ]) {
+      expect(ui[key]).toMatch(/^https:\/\//);
+    }
+  });
+
+  it('has at most 3 unique starter prompts of at most 128 chars [SUB]', () => {
+    const prompts = ui.defaultPrompt as string[];
+    expect(prompts.length).toBeLessThanOrEqual(3);
+    expect(new Set(prompts).size).toBe(prompts.length);
+    for (const p of prompts) expect(p.length).toBeLessThanOrEqual(128);
+  });
+
+  it('has square logo and composer icons of at least 48px [SUB]', () => {
+    for (const key of ['logo', 'composerIcon']) {
+      const path = join(pluginDir, ui[key]);
+      expect(existsSync(path)).toBe(true);
+      const { width, height } = iconSize(path);
+      expect(width).toBe(height);
+      expect(width).toBeGreaterThanOrEqual(48);
+    }
+  });
+
+  it('has exactly 5 positive and 3 negative MCP review cases [SUB]', () => {
+    const { positive, negative } = openai.review.test_cases;
+    expect(positive).toHaveLength(5);
+    expect(negative).toHaveLength(3);
+    for (const c of positive) {
+      expect(c.prompt && c.tools_triggered && c.expected_behavior).toBeTruthy();
+    }
+    for (const c of negative) expect(c.prompt && c.description).toBeTruthy();
+  });
+});
+
+describe('package contents', () => {
+  it('ships only the Elastic Docs MCP server: no Agent Builder MCP, auth or headers', () => {
+    expect(readJson('mcp.json')).toEqual({
+      $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
+      mcpServers: {
+        'elastic-docs': {
+          type: 'streamable-http',
+          url: 'https://www.elastic.co/docs/_mcp/',
+        },
+      },
+    });
+  });
+
+  it('has no apps, hooks, or Codex-format manifests (they block submission or are ignored)', () => {
+    for (const f of ['.app.json', 'hooks', 'hooks.json', '.codex-plugin']) {
+      expect(existsSync(join(pluginDir, f))).toBe(false);
+    }
+  });
+});
+
+describe('built skills', () => {
+  const source = listSourceSkills(repoRoot);
+  const built = readdirSync(join(pluginDir, 'skills'));
+
+  it('ships every synced skill, from every category', () => {
+    expect(built.sort()).toEqual(source.map((s) => s.name).sort());
+    const categories = new Set(source.map((s) => s.source.split('/')[1]));
+    expect([...categories].sort()).toEqual([
+      'cloud',
+      'elasticsearch',
+      'kibana',
+      'observability',
+      'security',
+    ]);
+  });
+
+  it.each(built)('%s meets the Agent Skills spec [SKL]', (dir) => {
+    const fm = parseFrontmatter(
+      readFileSync(join(pluginDir, 'skills', dir, 'SKILL.md'), 'utf-8'),
+    );
+    expect(fm.name).toBe(dir);
+    expect(dir).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+    expect(dir.length).toBeLessThanOrEqual(64);
+    expect(typeof fm.description).toBe('string');
+    expect((fm.description as string).length).toBeLessThanOrEqual(1024);
+  });
+});

@@ -1,30 +1,21 @@
 # Releasing
 
 Releases are managed through GitHub Actions. Do not edit `version` in
-`plugins/elastic/plugin.json` or `ref` in `.agents/plugins/marketplace.json` by hand: the workflow
-owns both, and validation fails if they disagree.
+`plugins/elastic/plugin.json` by hand; the workflow owns it.
 
 ## How to release
 
 1. Go to **Actions** → **Release** → **Run workflow**.
 2. Enter the target version (e.g. `0.2.0`). It must be a single patch, minor or major bump from the
    current version.
-3. The workflow runs `scripts/prepare-release.ts`, which:
-   - bumps `plugins/elastic/plugin.json` `version`;
-   - points the marketplace entry at `v{version}`;
-   - sets `extensions["com.openai"].publication.release_notes` from the changelog's `[Unreleased]`
-     entries (the OpenAI dashboard imports this from the ZIP);
-   - stamps the changelog.
-
-   It then validates and opens a release PR labeled `skip-changelog`.
-
-4. Review the PR, edit the release notes if needed, and merge it.
+3. The workflow bumps `plugins/elastic/plugin.json`, stamps the changelog, and opens a release PR
+   labeled `skip-changelog`.
+4. Review and merge the release PR.
 5. On merge, **Tag Release** re-runs lint, tests, the Codex smoke test and packaging, then creates
    tag `v{version}` and a GitHub Release carrying `elastic-codex-plugin-{version}.zip`.
 
-Codex marketplace users get the release as soon as the tag exists: the marketplace entry on `main`
-already points at it. `codex plugin marketplace upgrade elastic` refreshes it, and Codex also
-refreshes Git marketplaces in the background at startup.
+A release reaches users only after its ZIP is uploaded to, approved in, and published from the
+OpenAI plugin directory (below). Not every release needs a submission; batching is fine.
 
 ## Versioning
 
@@ -37,10 +28,15 @@ release is `0.1.0`.
 
 Tags use the `v{version}` format (e.g. `v0.1.0`).
 
-## Changelog
+## Changelog and release notes
 
 The release workflow inserts `## [{version}] - {date}` immediately below `## [Unreleased]`. The
 `[Unreleased]` heading stays; the entries accumulated under it become the new version's section.
+
+`CHANGELOG.md` is the repo's developer-facing history. The user-facing release notes for the
+OpenAI listing are written by hand in the dashboard at submission time, summarizing the changelog
+since the last submitted version. They are deliberately not stored in `plugin.json`: a value there
+would override the dashboard on every upload.
 
 ## Submitting to the OpenAI plugin directory (manual)
 
@@ -63,8 +59,8 @@ Needs an OpenAI platform account in Elastic's verified organization, with the ow
    no authentication, and complete domain verification. The portal shows a token that must be
    served as plain text at `https://www.elastic.co/.well-known/openai-apps-challenge` (or an
    eligible parent origin). Wait for the tool scan to finish.
-5. **Review details**: the 5 positive and 3 negative test cases and the release notes are imported
-   from the ZIP. Add the demo recording URL if it isn't in `plugin.json`, then submit for review.
+5. **Review details**: the 5 positive and 3 negative test cases are imported from the ZIP. Write the
+   release notes, add the demo recording URL, then submit for review.
 6. Once approved, select **Publish plugin**.
 
 Notes:

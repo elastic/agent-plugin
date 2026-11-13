@@ -20,9 +20,9 @@
 # the real Codex loader sees exactly what we ship:
 #   - every plugins/elastic/skills/*/SKILL.md, namespaced as <plugin>:<name>
 #   - the elastic-docs MCP server, and no other MCP server
-# The committed marketplace pins the plugin to its release tag, so this builds a
-# temporary marketplace (same name and policy) whose source is the local
-# plugins/elastic directory instead.
+# It wraps plugins/elastic in a temporary local marketplace, since the plugin
+# is distributed through the OpenAI plugin directory rather than a marketplace.
+# Run `npm run build` first (`npm run test:codex` does both).
 # Needs the `codex` CLI (>= 0.147; set CODEX to use another binary) and jq.
 # Needs no OpenAI credentials: it renders the prompt (`codex debug
 # prompt-input`) and never calls a model.
@@ -34,11 +34,10 @@ codex() { command "${CODEX:-codex}" "$@"; }
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLUGIN_DIR="$ROOT/plugins/elastic"
 MANIFEST="$PLUGIN_DIR/plugin.json"
-MARKETPLACE="$ROOT/.agents/plugins/marketplace.json"
 
 plugin=$(jq -r '.name' "$MANIFEST")
 version=$(jq -r '.version' "$MANIFEST")
-marketplace=$(jq -r '.name' "$MARKETPLACE")
+marketplace=elastic-smoke-test
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -49,8 +48,16 @@ echo "$(codex --version 2>/dev/null || echo 'codex ?')"
 mp="$work/marketplace"
 mkdir -p "$mp/.agents/plugins" "$mp/plugins"
 cp -R "$PLUGIN_DIR" "$mp/plugins/"
-jq '.plugins |= map(.source = {source: "local", path: "./plugins/\(.name)"})' \
-  "$MARKETPLACE" >"$mp/.agents/plugins/marketplace.json"
+jq -n --arg p "$plugin" --arg m "$marketplace" '{
+  name: $m,
+  interface: {displayName: "Smoke test"},
+  plugins: [{
+    name: $p,
+    source: {source: "local", path: "./plugins/\($p)"},
+    policy: {installation: "AVAILABLE", authentication: "ON_INSTALL"},
+    category: "Developer Tools"
+  }]
+}' >"$mp/.agents/plugins/marketplace.json"
 
 echo "Installing ${plugin}@${marketplace} v${version} from the working tree"
 codex plugin marketplace add "$mp" >/dev/null

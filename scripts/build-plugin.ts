@@ -18,34 +18,25 @@
  */
 
 /**
- * Flatten the synced skills into the plugin package.
+ * Flatten the synced skills into the plugin package:
  *
- *   skills/<category>/<dir>/SKILL.md          (synced from elastic/agent-skills)
- *     -> plugins/elastic/skills/<name>/SKILL.md (generated, committed)
+ *   skills/<category>/<dir>/SKILL.md  (synced from elastic/agent-skills)
+ *     -> plugins/elastic/skills/<name>/SKILL.md  (generated, gitignored)
  *
  * The Agent Plugins format only discovers immediate children of `skills/`, and
  * the Agent Skills spec requires the folder name to equal the frontmatter
  * `name`, so each skill is copied to a folder named after its `name`.
- * The output is committed because Codex Git marketplaces serve the repo as-is.
  *
- * Usage: node scripts/build-plugin.ts [--check]
- *   --check  exit 1 if the committed output differs from a fresh build
+ * Usage: node scripts/build-plugin.ts
  */
 
-import {
-  cpSync,
-  existsSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  rmSync,
-} from 'node:fs';
-import { tmpdir } from 'node:os';
+import { cpSync, existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { listFiles, parseFrontmatter, PLUGIN_DIR } from './plugin-lib.ts';
+import { parse as parseYaml } from 'yaml';
 
 export const SOURCE_DIR = 'skills';
+export const PLUGIN_DIR = 'plugins/elastic';
 
 export interface SourceSkill {
   /** Repo-relative source directory, e.g. `skills/cloud/onboarding`. */
@@ -54,59 +45,58 @@ export interface SourceSkill {
   name: string;
 }
 
-/** List synced skills at `skills/<category>/<dir>/SKILL.md`. */
+/** Parse the YAML frontmatter block at the top of a SKILL.md. */
+export function parseFrontmatter(text: string): Record<string, unknown> {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text);
+  if (!match) throw new Error('missing YAML frontmatter');
+  const data: unknown = parseYaml(match[1]);
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error('frontmatter is not a YAML mapping');
+  }
+  return data as Record<string, unknown>;
+}
+
+/**
+ * List synced skills. Fails on a SKILL.md anywhere other than
+ * `skills/<category>/<dir>/SKILL.md` (an upstream layout change) and on
+ * duplicate names, rather than silently dropping or overwriting skills.
+ */
 export function listSourceSkills(repoRoot: string): SourceSkill[] {
   const base = join(repoRoot, SOURCE_DIR);
   if (!existsSync(base)) throw new Error(`${SOURCE_DIR}/ not found`);
-  // Anything other than skills/<category>/<dir>/SKILL.md means the upstream
-  // layout changed; fail rather than silently dropping skills.
+  const skills: SourceSkill[] = [];
+  const seen = new Map<string, string>();
   for (const f of readdirSync(base, { recursive: true }) as string[]) {
     const parts = f.replace(/\\/g, '/').split('/');
-    if (parts[parts.length - 1] === 'SKILL.md' && parts.length !== 3) {
+    if (parts[parts.length - 1] !== 'SKILL.md') continue;
+    const source = `${SOURCE_DIR}/${parts.slice(0, -1).join('/')}`;
+    if (parts.length !== 3) {
       throw new Error(
-        `${SOURCE_DIR}/${parts.join('/')}: expected ${SOURCE_DIR}/<category>/<dir>/SKILL.md`,
+        `${source}/SKILL.md: expected ${SOURCE_DIR}/<category>/<dir>/SKILL.md`,
       );
     }
-  }
-  const skills: SourceSkill[] = [];
-  for (const category of readdirSync(base, { withFileTypes: true })) {
-    if (!category.isDirectory()) continue;
-    for (const dir of readdirSync(join(base, category.name), {
-      withFileTypes: true,
-    })) {
-      const source = `${SOURCE_DIR}/${category.name}/${dir.name}`;
-      const skillMd = join(repoRoot, source, 'SKILL.md');
-      if (!dir.isDirectory() || !existsSync(skillMd)) continue;
-      const { name } = parseFrontmatter(readFileSync(skillMd, 'utf-8'));
-      if (typeof name !== 'string' || name === '') {
-        throw new Error(`${source}/SKILL.md: frontmatter name is missing`);
-      }
-      skills.push({ source, name });
+    const { name } = parseFrontmatter(
+      readFileSync(join(repoRoot, source, 'SKILL.md'), 'utf-8'),
+    );
+    if (typeof name !== 'string' || name === '') {
+      throw new Error(`${source}/SKILL.md: frontmatter name is missing`);
     }
+    const prev = seen.get(name);
+    if (prev) {
+      throw new Error(
+        `duplicate skill name "${name}" in ${prev} and ${source}`,
+      );
+    }
+    seen.set(name, source);
+    skills.push({ source, name });
   }
   return skills.sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/**
- * Build `<outPluginDir>/skills/` from the synced sources. Replaces the whole
- * directory so skills removed upstream disappear. Returns the built skills.
- */
-export function buildSkills(
-  repoRoot: string,
-  outPluginDir = join(repoRoot, PLUGIN_DIR),
-): SourceSkill[] {
+/** Rebuild `plugins/elastic/skills/` from the synced sources. */
+export function buildSkills(repoRoot: string): SourceSkill[] {
   const skills = listSourceSkills(repoRoot);
-  const seen = new Map<string, string>();
-  for (const s of skills) {
-    const prev = seen.get(s.name);
-    if (prev) {
-      throw new Error(
-        `duplicate skill name "${s.name}" in ${prev} and ${s.source}`,
-      );
-    }
-    seen.set(s.name, s.source);
-  }
-  const out = join(outPluginDir, 'skills');
+  const out = join(repoRoot, PLUGIN_DIR, 'skills');
   rmSync(out, { recursive: true, force: true });
   for (const s of skills) {
     cpSync(join(repoRoot, s.source), join(out, s.name), { recursive: true });
@@ -114,52 +104,8 @@ export function buildSkills(
   return skills;
 }
 
-/**
- * Compare the committed `plugins/elastic/skills/` with a fresh build.
- * Returns human-readable differences (empty when in sync).
- */
-export function checkSkillsInSync(repoRoot: string): string[] {
-  const tmp = mkdtempSync(join(tmpdir(), 'codex-plugin-build-'));
-  try {
-    buildSkills(repoRoot, tmp);
-    const fresh = join(tmp, 'skills');
-    const committed = join(repoRoot, PLUGIN_DIR, 'skills');
-    if (!existsSync(committed)) return [`${PLUGIN_DIR}/skills/ is missing`];
-    const a = new Set(listFiles(fresh));
-    const b = new Set(listFiles(committed));
-    const diffs: string[] = [];
-    for (const f of a) {
-      if (!b.has(f)) diffs.push(`missing: ${f}`);
-      else if (
-        !readFileSync(join(fresh, f)).equals(readFileSync(join(committed, f)))
-      ) {
-        diffs.push(`changed: ${f}`);
-      }
-    }
-    for (const f of b) if (!a.has(f)) diffs.push(`unexpected: ${f}`);
-    return diffs;
-  } finally {
-    rmSync(tmp, { recursive: true, force: true });
-  }
-}
-
-const isMain = process.argv[1] === fileURLToPath(import.meta.url);
-
-if (isMain) {
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-  if (process.argv.includes('--check')) {
-    const diffs = checkSkillsInSync(repoRoot);
-    if (diffs.length > 0) {
-      console.error(
-        `${PLUGIN_DIR}/skills/ is out of date with ${SOURCE_DIR}/ (${diffs.length} difference(s)):`,
-      );
-      for (const d of diffs.slice(0, 50)) console.error(`  ${d}`);
-      console.error('\nRun `npm run build` and commit the result.');
-      process.exit(1);
-    }
-    console.log(`${PLUGIN_DIR}/skills/ is up to date.`);
-  } else {
-    const skills = buildSkills(repoRoot);
-    console.log(`Built ${skills.length} skills into ${PLUGIN_DIR}/skills/.`);
-  }
+  const skills = buildSkills(repoRoot);
+  console.log(`Built ${skills.length} skills into ${PLUGIN_DIR}/skills/.`);
 }

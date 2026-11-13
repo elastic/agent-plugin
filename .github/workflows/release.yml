@@ -15,9 +15,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Manual: open a release PR that bumps the plugin version, points the
-# marketplace at the new tag, fills OpenAI release notes from the changelog, and
-# stamps the changelog. Merging it triggers release-tag.yml.
+# Manual: open a release PR that bumps the plugin version and stamps the
+# changelog. Merging it triggers release-tag.yml.
 
 name: Release
 
@@ -48,8 +47,44 @@ jobs:
         with:
           node-version-file: '.nvmrc'
 
-      - name: Install dependencies
-        run: npm ci
+      - name: Validate version input
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if ! echo "$INPUT_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version '$INPUT_VERSION' is not valid semver (expected X.Y.Z)"
+            exit 1
+          fi
+
+      - name: Check version is a logical bump
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          current=$(jq -r '.version' plugins/elastic/plugin.json)
+          echo "Current version (main): $current"
+          echo "Target version:  $INPUT_VERSION"
+
+          IFS='.' read -r cur_major cur_minor cur_patch <<< "$current"
+          IFS='.' read -r new_major new_minor new_patch <<< "$INPUT_VERSION"
+
+          valid=false
+          # Major bump: X+1.0.0
+          if [ "$new_major" -eq $((cur_major + 1)) ] && [ "$new_minor" -eq 0 ] && [ "$new_patch" -eq 0 ]; then
+            valid=true
+          fi
+          # Minor bump: X.Y+1.0
+          if [ "$new_major" -eq "$cur_major" ] && [ "$new_minor" -eq $((cur_minor + 1)) ] && [ "$new_patch" -eq 0 ]; then
+            valid=true
+          fi
+          # Patch bump: X.Y.Z+1
+          if [ "$new_major" -eq "$cur_major" ] && [ "$new_minor" -eq "$cur_minor" ] && [ "$new_patch" -eq $((cur_patch + 1)) ]; then
+            valid=true
+          fi
+
+          if [ "$valid" != "true" ]; then
+            echo "::error::Version '$INPUT_VERSION' is not a single logical bump from '$current'. Expected one of: $cur_major.$cur_minor.$((cur_patch + 1)), $cur_major.$((cur_minor + 1)).0, or $((cur_major + 1)).0.0"
+            exit 1
+          fi
 
       - name: Check tag does not already exist
         env:
@@ -60,13 +95,39 @@ jobs:
             exit 1
           fi
 
-      - name: Prepare release (version, marketplace ref, release notes, changelog)
+      - name: Bump version in plugin.json
         env:
           INPUT_VERSION: ${{ inputs.version }}
-        run: node scripts/prepare-release.ts "$INPUT_VERSION"
+        run: |
+          jq --arg v "$INPUT_VERSION" '.version = $v' plugins/elastic/plugin.json > tmp.json
+          mv tmp.json plugins/elastic/plugin.json
 
-      - name: Validate
-        run: npm run validate
+      - name: Stamp changelog
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PYEOF'
+          import os
+          from datetime import date
+
+          version = os.environ["INPUT_VERSION"]
+          today = date.today().isoformat()
+
+          with open("CHANGELOG.md", "r") as f:
+              content = f.read()
+
+          if "## [Unreleased]" not in content:
+              exit(0)
+
+          content = content.replace(
+              "## [Unreleased]",
+              f"## [Unreleased]\n\n## [{version}] - {today}",
+              1,
+          )
+
+          with open("CHANGELOG.md", "w") as f:
+              f.write(content)
+          PYEOF
 
       - name: Create release branch and PR
         env:
@@ -77,7 +138,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
-          git add plugins/elastic/plugin.json .agents/plugins/marketplace.json CHANGELOG.md
+          git add plugins/elastic/plugin.json CHANGELOG.md
           git commit -m "release: v${INPUT_VERSION}"
           # Force: a failed earlier run may have left this automation branch behind.
           git push --force origin "$branch"
@@ -96,10 +157,5 @@ jobs:
             --base main \
             --head "$branch" \
             --title "release: v${INPUT_VERSION}" \
-            --body "Automated release PR for v${INPUT_VERSION}.
-
-          - Bumps \`plugins/elastic/plugin.json\` to ${INPUT_VERSION} and points the marketplace at \`v${INPUT_VERSION}\`.
-          - Sets \`publication.release_notes\` (imported by the OpenAI plugin directory) from the changelog; edit it here if needed.
-
-          Merging tags \`v${INPUT_VERSION}\` and publishes a GitHub Release with \`elastic-codex-plugin-${INPUT_VERSION}.zip\`. Codex marketplace users get the new version once the tag exists." \
+            --body "Automated release PR for v${INPUT_VERSION}. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-codex-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
             --label "skip-changelog"

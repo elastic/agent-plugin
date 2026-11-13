@@ -99,9 +99,6 @@
           ]
         },
         "commerce": false
-      },
-      "publication": {
-        "release_notes": "Initial release. Elastic agent skills for Elasticsearch, Kibana, Observability, Security and Elastic Cloud, and the read-only Elastic Docs MCP server."
       }
     }
   }

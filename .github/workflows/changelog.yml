@@ -22,10 +22,9 @@ on:
     types: [opened, synchronize, reopened, labeled, unlabeled]
     branches: [main]
 
-# Shared with generate-plugin.yml: both bots push to the PR branch, so run them
-# one at a time per PR to avoid rejected pushes and rebase conflicts.
+# The changelog bot pushes to the PR branch; run it once at a time per PR.
 concurrency:
-  group: pr-bot-${{ github.event.pull_request.number }}
+  group: changelog-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 permissions:
@@ -105,7 +104,6 @@ jobs:
         run: |
           changed=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- \
             'plugins/**' \
-            '.agents/plugins/**' \
             'skills/**')
           if [ -n "$changed" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"

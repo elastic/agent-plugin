@@ -18,14 +18,18 @@
 
 # Zip plugins/elastic (plugin.json at the zip root) into
 # dist/elastic-codex-plugin-<version>.zip: the file attached to GitHub Releases
-# and uploaded to the OpenAI plugin directory. Validates first.
+# and uploaded to the OpenAI plugin directory. Run `npm run build` first
+# (`npm run package` does both).
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLUGIN_DIR="$ROOT/plugins/elastic"
 
-node "$ROOT/scripts/validate-plugin.ts"
+if [ ! -d "$PLUGIN_DIR/skills" ]; then
+  echo "plugins/elastic/skills/ is missing; run npm run build" >&2
+  exit 1
+fi
 
 version=$(jq -r '.version' "$PLUGIN_DIR/plugin.json")
 out="$ROOT/dist/elastic-codex-plugin-${version}.zip"

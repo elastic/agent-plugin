@@ -17,8 +17,6 @@
 
 # When the plugin version changes on main (a merged release PR), re-run all
 # checks, tag v<version>, and publish a GitHub Release with the plugin ZIP.
-# The tag is what the marketplace entry pins, so creating it is what ships the
-# release to `codex plugin marketplace add elastic/codex-plugin` users.
 
 name: Tag Release
 
@@ -28,7 +26,7 @@ on:
     paths:
       - 'plugins/elastic/plugin.json'
   # Recovery: re-run tagging for the current version if a release run failed
-  # after the release PR merged (the marketplace already points at the tag).
+  # after the release PR merged.
   workflow_dispatch:
 
 env:
@@ -132,7 +130,7 @@ jobs:
       - name: Smoke test with the real Codex loader
         run: npm run test:codex
 
-      - name: Package (validates first)
+      - name: Package
         run: npm run package
 
       - name: Create git tag
@@ -155,5 +153,5 @@ jobs:
           gh release create "$TAG" \
             --verify-tag \
             --title "v${VERSION}" \
-            --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for details. Upload \`elastic-codex-plugin-${VERSION}.zip\` to the OpenAI plugin directory; see RELEASING.md." \
+            --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for details. To publish, upload elastic-codex-plugin-${VERSION}.zip to the OpenAI plugin directory (see RELEASING.md)." \
             "dist/elastic-codex-plugin-${VERSION}.zip"
