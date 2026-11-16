@@ -6,7 +6,7 @@ Guidance for AI coding agents working in this repository. `CLAUDE.md` is a symli
 
 Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills plus the Elastic Docs MCP
 server, packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root, so
-Agent Plugins clients (Copilot CLI, VS Code, Cursor, Kiro, Codex marketplaces) install from the
+Agent Plugins clients (Copilot CLI, VS Code, Kiro, Codex marketplaces) install from the
 repo URL; ChatGPT and Codex users get it from the OpenAI plugin directory, where it is uploaded as a
 ZIP. See [README.md](./README.md) for the full picture.
 

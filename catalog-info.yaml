@@ -4,7 +4,7 @@ apiVersion: backstage.io/v1alpha1
 kind: Component
 metadata:
   name: agent-plugin
-  description: "Elastic's agent plugin (Agent Plugins 1.0) — agent skills and the Elastic Docs MCP server for Codex, Copilot, Cursor, Kiro and other compatible clients"
+  description: "Elastic's agent plugin (Agent Plugins 1.0) — agent skills and the Elastic Docs MCP server for Codex, Copilot, Kiro and other compatible clients"
   annotations:
     backstage.io/source-location: 'url:https://github.com/elastic/agent-plugin/'
     github.com/project-slug: 'elastic/agent-plugin'
