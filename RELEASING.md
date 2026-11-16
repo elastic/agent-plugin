@@ -1,21 +1,23 @@
 # Releasing
 
-Releases are managed through GitHub Actions. Do not edit `version` in
-`plugins/elastic/plugin.json` by hand; the workflow owns it.
+Releases are managed through GitHub Actions. Do not edit `version` in `plugin.json` by hand; the
+workflow owns it.
 
 ## How to release
 
 1. Go to **Actions** → **Release** → **Run workflow**.
 2. Enter the target version (e.g. `0.2.0`). It must be a single patch, minor or major bump from the
    current version.
-3. The workflow bumps `plugins/elastic/plugin.json`, stamps the changelog, and opens a release PR
-   labeled `skip-changelog`.
+3. The workflow bumps `plugin.json`, stamps the changelog, and opens a release PR labeled
+   `skip-changelog`.
 4. Review and merge the release PR.
 5. On merge, **Tag Release** re-runs lint, tests, the Codex smoke test and packaging, then creates
-   tag `v{version}` and a GitHub Release carrying `elastic-codex-plugin-{version}.zip`.
+   tag `v{version}` and a GitHub Release carrying `elastic-agent-plugin-{version}.zip`.
 
-A release reaches users only after its ZIP is uploaded to, approved in, and published from the
-OpenAI plugin directory (below). Not every release needs a submission; batching is fine.
+Clients that install from the repository (Copilot CLI, VS Code, Kiro, Codex marketplaces) see
+`main` as soon as it changes; the tag only marks what the OpenAI directory got. ChatGPT and Codex
+users get a release only after its ZIP is uploaded to, approved in, and published from the OpenAI
+plugin directory (below). Not every release needs a submission; batching is fine.
 
 ## Versioning
 
@@ -47,7 +49,7 @@ Needs an OpenAI platform account in Elastic's verified organization, with the ow
 1. Download the ZIP:
 
    ```sh
-   gh release download v{version} -p '*.zip' -R elastic/codex-plugin
+   gh release download v{version} -p '*.zip' -R elastic/agent-plugin
    ```
 
 2. In [platform.openai.com/plugins](https://platform.openai.com/plugins), open the existing Elastic

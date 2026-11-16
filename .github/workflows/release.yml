@@ -60,7 +60,7 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          current=$(jq -r '.version' plugins/elastic/plugin.json)
+          current=$(jq -r '.version' plugin.json)
           echo "Current version (main): $current"
           echo "Target version:  $INPUT_VERSION"
 
@@ -99,8 +99,8 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          jq --arg v "$INPUT_VERSION" '.version = $v' plugins/elastic/plugin.json > tmp.json
-          mv tmp.json plugins/elastic/plugin.json
+          jq --arg v "$INPUT_VERSION" '.version = $v' plugin.json > tmp.json
+          mv tmp.json plugin.json
 
       - name: Stamp changelog
         env:
@@ -141,7 +141,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
-          git add plugins/elastic/plugin.json CHANGELOG.md
+          git add plugin.json CHANGELOG.md
           git commit -m "release: v${INPUT_VERSION}"
           # Force: a failed earlier run may have left this automation branch behind.
           git push --force origin "$branch"
@@ -160,5 +160,5 @@ jobs:
             --base main \
             --head "$branch" \
             --title "release: v${INPUT_VERSION}" \
-            --body "Automated release PR for v${INPUT_VERSION}. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-codex-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
+            --body "Automated release PR for v${INPUT_VERSION}. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-agent-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
             --label "skip-changelog"

@@ -18,30 +18,27 @@
  */
 
 /**
- * Invariants of the built plugin package (`npm test` builds first).
+ * Invariants of the plugin package. The repository root is the plugin root
+ * (Agent Plugins 1.0), so these read the working tree directly.
  *
  * Codex has no offline validator; scripts/codex-smoke-test.sh covers the real
  * loader. These tests pin the rules that the loader doesn't enforce but OpenAI's
  * public submission does, with their sources:
  *  [SUB] https://developers.openai.com/plugins/deploy/submission#manifest-fields
  *  [SKL] https://agentskills.io/specification
+ *  [APS] https://agent-plugins.org/specification
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from '@jest/globals';
-import {
-  listSourceSkills,
-  parseFrontmatter,
-  PLUGIN_DIR,
-} from '../scripts/build-plugin.ts';
+import { parseFrontmatter } from './frontmatter.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON manifests */
 type Json = Record<string, any>;
 
-const repoRoot = fileURLToPath(new URL('..', import.meta.url));
-const pluginDir = join(repoRoot, PLUGIN_DIR);
+const pluginDir = fileURLToPath(new URL('..', import.meta.url));
 const readJson = (p: string): Json =>
   JSON.parse(readFileSync(join(pluginDir, p), 'utf-8')) as Json;
 
@@ -63,13 +60,13 @@ function iconSize(path: string): { width: number; height: number } {
 }
 
 describe('plugin.json', () => {
-  it('uses the Agent Plugins 1.0.0 schema (the only one Codex supports)', () => {
+  it('uses the Agent Plugins 1.0.0 schema [APS]', () => {
     expect(manifest.$schema).toBe(
       'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
     );
   });
 
-  it('has only Agent Plugins root keys', () => {
+  it('has only Agent Plugins root keys [APS]', () => {
     const allowed = [
       '$schema',
       'name',
@@ -90,6 +87,12 @@ describe('plugin.json', () => {
   it('has a submittable name and a semver version', () => {
     expect(manifest.name).toBe('elastic');
     expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it('points at this repository', () => {
+    for (const key of ['homepage', 'repository']) {
+      expect(manifest[key]).toBe('https://github.com/elastic/agent-plugin');
+    }
   });
 
   it('listing text is within submission limits [SUB]', () => {
@@ -139,8 +142,9 @@ describe('plugin.json', () => {
     for (const p of prompts) expect(p.length).toBeLessThanOrEqual(128);
   });
 
-  it('has square logo and composer icons of at least 48px [SUB]', () => {
+  it('has square logo and composer icons of at least 48px, under ./assets [SUB]', () => {
     for (const key of ['logo', 'composerIcon']) {
+      expect(ui[key]).toMatch(/^\.\/assets\//);
       const path = join(pluginDir, ui[key]);
       expect(existsSync(path)).toBe(true);
       const { width, height } = iconSize(path);
@@ -173,28 +177,54 @@ describe('package contents', () => {
     });
   });
 
-  it('has no apps, hooks, or Codex-format manifests (they block submission or are ignored)', () => {
-    for (const f of ['.app.json', 'hooks', 'hooks.json', '.codex-plugin']) {
+  it('has no apps, hooks, or client-specific manifests (they block submission or are ignored)', () => {
+    for (const f of [
+      '.app.json',
+      'hooks',
+      'hooks.json',
+      '.codex-plugin',
+      '.claude-plugin',
+      '.cursor-plugin',
+    ]) {
       expect(existsSync(join(pluginDir, f))).toBe(false);
     }
   });
+
+  it('scripts/plugin-files.sh lists exactly the package paths', () => {
+    const sh = readFileSync(
+      join(pluginDir, 'scripts/plugin-files.sh'),
+      'utf-8',
+    );
+    const match = /^PLUGIN_FILES=\(([^)]*)\)/m.exec(sh);
+    expect(match).not.toBeNull();
+    expect(match![1].trim().split(/\s+/)).toEqual([
+      'plugin.json',
+      'mcp.json',
+      'assets',
+      'skills',
+    ]);
+  });
 });
 
-describe('built skills', () => {
-  const source = listSourceSkills(repoRoot);
-  const built = readdirSync(join(pluginDir, 'skills'));
+describe('skills', () => {
+  const skillsDir = join(pluginDir, 'skills');
+  const dirs = readdirSync(skillsDir).filter((d) =>
+    statSync(join(skillsDir, d)).isDirectory(),
+  );
 
-  it('ships every synced skill, from every category', () => {
-    expect(built.sort()).toEqual(source.map((s) => s.name).sort());
-    // Categories are whatever upstream syncs; a new one must ship, not fail.
-    const categories = new Set(source.map((s) => s.source.split('/')[1]));
-    expect(categories.size).toBeGreaterThan(0);
-    for (const c of categories) expect(c).toMatch(/^[a-z0-9-]+$/);
+  it('is the flat layout synced from agent-skills: every entry is a skill [APS]', () => {
+    // A nested skills/<category>/<dir>/ sync (the agent-skills source layout)
+    // would leave category folders without a SKILL.md here.
+    expect(dirs.length).toBeGreaterThan(0);
+    for (const d of dirs) {
+      expect(existsSync(join(skillsDir, d, 'SKILL.md'))).toBe(true);
+    }
+    expect(readdirSync(skillsDir).filter((f) => !dirs.includes(f))).toEqual([]);
   });
 
-  it.each(built)('%s meets the Agent Skills spec [SKL]', (dir) => {
+  it.each(dirs)('%s meets the Agent Skills spec [SKL]', (dir) => {
     const fm = parseFrontmatter(
-      readFileSync(join(pluginDir, 'skills', dir, 'SKILL.md'), 'utf-8'),
+      readFileSync(join(skillsDir, dir, 'SKILL.md'), 'utf-8'),
     );
     expect(fm.name).toBe(dir);
     expect(dir).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);

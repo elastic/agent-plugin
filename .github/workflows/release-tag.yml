@@ -24,7 +24,7 @@ on:
   push:
     branches: [main]
     paths:
-      - 'plugins/elastic/plugin.json'
+      - 'plugin.json'
   # Recovery: re-run tagging for the current version if a release run failed
   # after the release PR merged.
   workflow_dispatch:
@@ -56,7 +56,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          manifest=plugins/elastic/plugin.json
+          manifest=plugin.json
           version=$(jq -r '.version' "$manifest")
           tag="v${version}"
 
@@ -154,5 +154,5 @@ jobs:
           gh release create "$TAG" \
             --verify-tag \
             --title "v${VERSION}" \
-            --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for details. To publish, upload elastic-codex-plugin-${VERSION}.zip to the OpenAI plugin directory (see RELEASING.md)." \
-            "dist/elastic-codex-plugin-${VERSION}.zip"
+            --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for details. To publish, upload elastic-agent-plugin-${VERSION}.zip to the OpenAI plugin directory (see RELEASING.md)." \
+            "dist/elastic-agent-plugin-${VERSION}.zip"

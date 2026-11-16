@@ -2,13 +2,13 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "elastic",
   "version": "0.0.0",
-  "description": "Elastic plugin for Codex: agent skills for Elasticsearch, Kibana, Observability, Security and Elastic Cloud, plus the Elastic Docs MCP server.",
+  "description": "Elastic agent plugin: agent skills for Elasticsearch, Kibana, Observability, Security and Elastic Cloud, plus the Elastic Docs MCP server.",
   "author": {
     "name": "Elastic",
     "url": "https://www.elastic.co"
   },
-  "homepage": "https://github.com/elastic/codex-plugin",
-  "repository": "https://github.com/elastic/codex-plugin",
+  "homepage": "https://github.com/elastic/agent-plugin",
+  "repository": "https://github.com/elastic/agent-plugin",
   "license": "Apache-2.0",
   "keywords": [
     "elastic",

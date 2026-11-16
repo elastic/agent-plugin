@@ -1,15 +1,13 @@
 {
-  "name": "@elastic/codex-plugin",
+  "name": "@elastic/agent-plugin",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-plugin.ts",
-    "pretest": "npm run build",
     "test": "node --experimental-vm-modules --no-warnings node_modules/.bin/jest",
-    "test:codex": "npm run build && bash scripts/codex-smoke-test.sh",
+    "test:codex": "bash scripts/codex-smoke-test.sh",
     "lint": "eslint . && prettier --check . && node scripts/check-license-headers.ts",
     "format": "prettier --write . && node scripts/check-license-headers.ts --fix",
-    "package": "npm run build && bash scripts/package-plugin.sh"
+    "package": "bash scripts/package-plugin.sh"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

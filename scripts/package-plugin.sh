@@ -16,27 +16,23 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Zip plugins/elastic (plugin.json at the zip root) into
-# dist/elastic-codex-plugin-<version>.zip: the file attached to GitHub Releases
-# and uploaded to the OpenAI plugin directory. Run `npm run build` first
-# (`npm run package` does both).
+# Zip the plugin package (plugin.json at the zip root) into
+# dist/elastic-agent-plugin-<version>.zip: the file attached to GitHub
+# Releases and uploaded to the OpenAI plugin directory. Only the files in
+# scripts/plugin-files.sh ship; repo tooling stays out.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PLUGIN_DIR="$ROOT/plugins/elastic"
+# shellcheck source=scripts/plugin-files.sh
+source "$ROOT/scripts/plugin-files.sh"
 
-if [ ! -d "$PLUGIN_DIR/skills" ]; then
-  echo "plugins/elastic/skills/ is missing; run npm run build" >&2
-  exit 1
-fi
-
-version=$(jq -r '.version' "$PLUGIN_DIR/plugin.json")
-out="$ROOT/dist/elastic-codex-plugin-${version}.zip"
+version=$(jq -r '.version' "$ROOT/plugin.json")
+out="$ROOT/dist/elastic-agent-plugin-${version}.zip"
 mkdir -p "$ROOT/dist"
 rm -f "$out"
 
 # -X: no extra file attributes; sorted file list for a stable archive.
-(cd "$PLUGIN_DIR" && find . -type f ! -name '.DS_Store' | LC_ALL=C sort | zip -q -X "$out" -@)
+(cd "$ROOT" && find "${PLUGIN_FILES[@]}" -type f ! -name '.DS_Store' | LC_ALL=C sort | zip -q -X "$out" -@)
 
 echo "Packaged $(unzip -Z1 "$out" | wc -l | tr -d ' ') files into ${out#"$ROOT"/}"

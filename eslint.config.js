@@ -109,7 +109,7 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    ignores: ['skills/**', 'plugins/*/skills/**', 'dist/**', 'node_modules/**'],
+    ignores: ['skills/**', 'dist/**', 'node_modules/**'],
   },
   {
     plugins: {

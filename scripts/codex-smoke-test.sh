@@ -18,11 +18,11 @@
 
 # Install the working-tree plugin into a throwaway CODEX_HOME and assert that
 # the real Codex loader sees exactly what we ship:
-#   - every plugins/elastic/skills/*/SKILL.md, namespaced as <plugin>:<name>
+#   - every skills/*/SKILL.md, namespaced as <plugin>:<name>
 #   - the elastic-docs MCP server, and no other MCP server
-# It wraps plugins/elastic in a temporary local marketplace, since the plugin
-# is distributed through the OpenAI plugin directory rather than a marketplace.
-# Run `npm run build` first (`npm run test:codex` does both).
+# It copies the plugin package (scripts/plugin-files.sh) into a temporary
+# local marketplace, since the plugin is distributed through the OpenAI
+# plugin directory rather than a marketplace.
 # Needs the `codex` CLI (>= 0.147; set CODEX to use another binary) and jq.
 # Needs no OpenAI credentials: it renders the prompt (`codex debug
 # prompt-input`) and never calls a model.
@@ -32,8 +32,9 @@ set -euo pipefail
 codex() { command "${CODEX:-codex}" "$@"; }
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PLUGIN_DIR="$ROOT/plugins/elastic"
-MANIFEST="$PLUGIN_DIR/plugin.json"
+# shellcheck source=scripts/plugin-files.sh
+source "$ROOT/scripts/plugin-files.sh"
+MANIFEST="$ROOT/plugin.json"
 
 plugin=$(jq -r '.name' "$MANIFEST")
 version=$(jq -r '.version' "$MANIFEST")
@@ -46,8 +47,9 @@ mkdir -p "$CODEX_HOME"
 
 echo "$(codex --version 2>/dev/null || echo 'codex ?')"
 mp="$work/marketplace"
-mkdir -p "$mp/.agents/plugins" "$mp/plugins"
-cp -R "$PLUGIN_DIR" "$mp/plugins/"
+PLUGIN_DIR="$mp/plugins/$plugin"
+mkdir -p "$mp/.agents/plugins" "$PLUGIN_DIR"
+(cd "$ROOT" && cp -R "${PLUGIN_FILES[@]}" "$PLUGIN_DIR/")
 jq -n --arg p "$plugin" --arg m "$marketplace" '{
   name: $m,
   interface: {displayName: "Smoke test"},
@@ -90,7 +92,7 @@ if [ -n "$missing" ]; then
   fail=1
 fi
 if [ -n "$extra" ]; then
-  echo "FAIL: Codex sees ${plugin}: skills that are not in plugins/elastic/skills/:"
+  echo "FAIL: Codex sees ${plugin}: skills that are not in skills/:"
   echo "$extra" | sed 's/^/  /'
   fail=1
 fi
