@@ -83,7 +83,8 @@ agy plugin validate dist/elastic-agent-plugin-*.zip  # Antigravity loader check 
 - Conventional Commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`). When a PR touches the
   plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), CI adds a
   changelog entry from its title, once (edit `CHANGELOG.md` by hand if the title changes later);
-  label `skip-changelog` to opt out. PRs that only touch tooling, workflows or docs get no entry.
+  label `skip-changelog` when a package change isn't user-facing. PRs that only touch tooling,
+  workflows or docs get no entry.
 - Changes land on `main` via pull request. `stable` is the release branch and only moves by merging
   a release PR. Never force-push `main` or `stable`, and never commit to `stable` directly.
 
