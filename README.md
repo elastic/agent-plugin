@@ -25,12 +25,12 @@ MCP server. Skills are namespaced as `elastic:<skill>`, for example `elastic:ela
 the repository root. The forms below are the ones each client documents; only Codex is exercised by
 this repo's CI.
 
-| Client      | How                                                                                    |
-| ----------- | -------------------------------------------------------------------------------------- |
-| Antigravity | Customizations → Plugins → Install from URL, with the repository URL                   |
-| Copilot CLI | `copilot plugin install elastic/agent-plugin`                                          |
-| Kiro        | Powers → Add Custom Power → Import power from GitHub, with the repository URL          |
-| VS Code     | Install a plugin from the Git repository URL `https://github.com/elastic/agent-plugin` |
+| Client      | How                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Antigravity | `git clone https://github.com/elastic/agent-plugin && agy plugin install ./agent-plugin` |
+| Copilot CLI | `copilot plugin install elastic/agent-plugin`                                            |
+| Kiro        | Powers → Add Custom Power → Import power from GitHub, with the repository URL            |
+| VS Code     | Install a plugin from the Git repository URL `https://github.com/elastic/agent-plugin`   |
 
 For Claude Code, use the [`elastic/agent-skills`](https://github.com/elastic/agent-skills)
 marketplace; for Cursor, [`elastic/cursor-plugins`](https://github.com/elastic/cursor-plugins).
