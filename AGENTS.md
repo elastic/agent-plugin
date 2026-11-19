@@ -19,11 +19,13 @@ ZIP. See [README.md](./README.md) for the full picture.
 - **Only the Elastic Docs MCP server ships.** Never add the Agent Builder MCP server, auth, headers,
   apps (`.app.json`) or hooks. The package invariant tests reject them, and apps and hooks block
   directory submission.
-- **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`**
+- **The plugin package is exactly `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`**
   (`scripts/plugin-files.sh`). Anything else at the root is repo tooling and must not be needed at
   runtime.
 - **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`).
-  Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`.
+  Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. The one exception is
+  `mcp_config.json`: Google Antigravity reads MCP servers only from that file (`serverUrl` instead of
+  `type`/`url`), so it mirrors `mcp.json` and the two must stay in sync.
 - **This repo is not a marketplace.** The plugin ships through the OpenAI plugin directory (ZIP
   upload) and as a plain Agent Plugins repo; Claude Code installs go through `elastic/agent-skills`.
 - **Never run `codex plugin add` or `codex plugin marketplace add` against the real `~/.codex`.**
@@ -54,7 +56,7 @@ npm run package     # dist/elastic-agent-plugin-<version>.zip
 
 - Use `gh` for GitHub operations, and push branches to `origin` (no forks).
 - Conventional Commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`). When a PR touches the
-  plugin package (`plugin.json`, `mcp.json`, `assets/`, `skills/`), its title becomes the changelog
+  plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), its title becomes the changelog
   entry; label `skip-changelog` to opt out. PRs that only touch tooling, workflows or docs get no
   entry.
 - Changes land on `main` via pull request. Never force-push `main`.

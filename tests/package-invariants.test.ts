@@ -177,6 +177,23 @@ describe('package contents', () => {
     });
   });
 
+  it('ships the same Elastic Docs MCP server in Antigravity format (mcp_config.json)', () => {
+    // Google Antigravity reads mcp_config.json (serverUrl), not mcp.json.
+    expect(readJson('mcp_config.json')).toEqual({
+      mcpServers: {
+        'elastic-docs': {
+          serverUrl: 'https://www.elastic.co/docs/_mcp/',
+        },
+      },
+    });
+    const mcp = readJson('mcp.json').mcpServers;
+    const antigravity = readJson('mcp_config.json').mcpServers;
+    expect(Object.keys(antigravity)).toEqual(Object.keys(mcp));
+    for (const [key, server] of Object.entries(mcp)) {
+      expect(antigravity[key].serverUrl).toBe(server.url);
+    }
+  });
+
   it('has no apps, hooks, or client-specific manifests (they block submission or are ignored)', () => {
     for (const f of [
       '.app.json',
@@ -200,6 +217,7 @@ describe('package contents', () => {
     expect(match![1].trim().split(/\s+/)).toEqual([
       'plugin.json',
       'mcp.json',
+      'mcp_config.json',
       'assets',
       'skills',
     ]);

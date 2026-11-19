@@ -8,7 +8,7 @@ need to know.
 | Content                    | Authored in                                                                                                                                                  | Notes                                                     |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------- |
 | Skills (`skills/<name>/`)  | [`elastic/agent-skills-sandbox`](https://github.com/elastic/agent-skills-sandbox) → [`elastic/agent-skills`](https://github.com/elastic/agent-skills) → here | Synced automatically, flattened by name. **Do not edit.** |
-| Plugin manifest and assets | This repo (`plugin.json`, `mcp.json`, `assets/`)                                                                                                             | `version` is set by the release workflow.                 |
+| Plugin manifest and assets | This repo (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`)                                                                                          | `version` is set by the release workflow.                 |
 | Tooling                    | This repo (`scripts/`, `tests/`, `.github/`)                                                                                                                 | Authored directly.                                        |
 
 ## Getting started
@@ -34,7 +34,7 @@ npm run test:codex   # needs the codex CLI >= 0.147
 ## Changelog
 
 The changelog follows the [Keep a Changelog](https://keepachangelog.com/) format. For PRs that
-change the plugin package (`plugin.json`, `mcp.json`, `assets/`, `skills/`), CI generates an entry
+change the plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), CI generates an entry
 from the PR title into the `[Unreleased]` section; PRs that only touch tooling, workflows or docs
 get none. Add the `skip-changelog` label if a plugin change doesn't warrant an entry. Adding the
 label _after_ a changelog commit was generated reverts that commit.

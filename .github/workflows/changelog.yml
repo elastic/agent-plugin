@@ -105,6 +105,7 @@ jobs:
           changed=$(git diff --name-only origin/${{ github.base_ref }}...HEAD -- \
             plugin.json \
             mcp.json \
+            mcp_config.json \
             'assets/**' \
             'skills/**')
           if [ -n "$changed" ]; then

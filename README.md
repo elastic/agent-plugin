@@ -42,13 +42,14 @@ The repository root is the plugin root.
 ```
 plugin.json              # Agent Plugins 1.0.0 manifest + extensions["com.openai"]
 mcp.json                 # Elastic Docs MCP server
+mcp_config.json          # Same server, in Google Antigravity's format
 assets/                  # logo.png (1024x1024), elastic-glyph.svg (composer icon)
 skills/<name>/SKILL.md   # Synced from elastic/agent-skills; do not edit
 scripts/                 # package, smoke test, license headers
 tests/                   # Jest tests
 ```
 
-Only `plugin.json`, `mcp.json`, `assets/` and `skills/` are the plugin package
+Only `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/` and `skills/` are the plugin package
 (`scripts/plugin-files.sh`). That is what the OpenAI ZIP and the Codex smoke test contain; clients
 that clone the repository ignore the rest.
 

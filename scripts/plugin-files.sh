@@ -22,4 +22,4 @@
 # take only the plugin package: these paths, relative to the repo root.
 # tests/package-invariants.test.ts checks this list against plugin.json.
 
-PLUGIN_FILES=(plugin.json mcp.json assets skills)
+PLUGIN_FILES=(plugin.json mcp.json mcp_config.json assets skills)
