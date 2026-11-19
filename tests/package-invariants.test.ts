@@ -46,6 +46,20 @@ const manifest = readJson('plugin.json');
 const openai = manifest.extensions['com.openai'] as Json;
 const ui = openai.interface as Json;
 
+/** mcp.json server field -> its mcp_config.json (Google Antigravity) name. */
+const ANTIGRAVITY_FIELD_MAP: Readonly<Record<string, string>> = {
+  url: 'serverUrl',
+  headers: 'headers',
+  command: 'command',
+  args: 'args',
+  env: 'env',
+};
+
+/** mcp.json server fields Antigravity has no equivalent for; left out of mcp_config.json. */
+const ANTIGRAVITY_UNMAPPABLE_FIELDS: readonly string[] = [
+  'type', // Antigravity infers the transport from serverUrl or command
+];
+
 /** Width/height from a PNG header or an SVG viewBox. */
 function iconSize(path: string): { width: number; height: number } {
   const buf = readFileSync(path);
@@ -177,6 +191,29 @@ describe('package contents', () => {
     });
   });
 
+  it('mcp_config.json (Google Antigravity) mirrors mcp.json server by server', () => {
+    const toAntigravity = (key: string, server: Json): Json => {
+      const out: Json = {};
+      for (const [field, value] of Object.entries(server)) {
+        if (ANTIGRAVITY_UNMAPPABLE_FIELDS.includes(field)) continue;
+        const target = ANTIGRAVITY_FIELD_MAP[field];
+        if (!target) {
+          throw new Error(
+            `mcp.json ${key}.${field}: add it to ANTIGRAVITY_FIELD_MAP or ANTIGRAVITY_UNMAPPABLE_FIELDS`,
+          );
+        }
+        out[target] = value;
+      }
+      return out;
+    };
+    const expected = Object.fromEntries(
+      Object.entries(readJson('mcp.json').mcpServers as Json).map(
+        ([key, server]) => [key, toAntigravity(key, server)],
+      ),
+    );
+    expect(readJson('mcp_config.json')).toEqual({ mcpServers: expected });
+  });
+
   it('has no apps, hooks, or client-specific manifests (they block submission or are ignored)', () => {
     for (const f of [
       '.app.json',
@@ -200,6 +237,7 @@ describe('package contents', () => {
     expect(match![1].trim().split(/\s+/)).toEqual([
       'plugin.json',
       'mcp.json',
+      'mcp_config.json',
       'assets',
       'skills',
     ]);

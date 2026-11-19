@@ -25,11 +25,12 @@ MCP server. Skills are namespaced as `elastic:<skill>`, for example `elastic:ela
 the repository root. The forms below are the ones each client documents; only Codex is exercised by
 this repo's CI.
 
-| Client      | How                                                                                    |
-| ----------- | -------------------------------------------------------------------------------------- |
-| Copilot CLI | `copilot plugin install elastic/agent-plugin`                                          |
-| VS Code     | Install a plugin from the Git repository URL `https://github.com/elastic/agent-plugin` |
-| Kiro        | Powers → Add Custom Power → Import power from GitHub, with the repository URL          |
+| Client      | How                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------- |
+| Antigravity | `git clone https://github.com/elastic/agent-plugin && agy plugin install ./agent-plugin` |
+| Copilot CLI | `copilot plugin install elastic/agent-plugin`                                            |
+| Kiro        | Powers → Add Custom Power → Import power from GitHub, with the repository URL            |
+| VS Code     | Install a plugin from the Git repository URL `https://github.com/elastic/agent-plugin`   |
 
 For Claude Code, use the [`elastic/agent-skills`](https://github.com/elastic/agent-skills)
 marketplace; for Cursor, [`elastic/cursor-plugins`](https://github.com/elastic/cursor-plugins).
@@ -42,13 +43,14 @@ The repository root is the plugin root.
 ```
 plugin.json              # Agent Plugins 1.0.0 manifest + extensions["com.openai"]
 mcp.json                 # Elastic Docs MCP server
+mcp_config.json          # Same MCP servers as mcp.json, in Google Antigravity's format
 assets/                  # logo.png (1024x1024), elastic-glyph.svg (composer icon)
 skills/<name>/SKILL.md   # Synced from elastic/agent-skills; do not edit
 scripts/                 # package, smoke test, license headers
 tests/                   # Jest tests
 ```
 
-Only `plugin.json`, `mcp.json`, `assets/` and `skills/` are the plugin package
+Only `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/` and `skills/` are the plugin package
 (`scripts/plugin-files.sh`). That is what the OpenAI ZIP and the Codex smoke test contain; clients
 that clone the repository ignore the rest.
 
