@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "elastic",
   "version": "0.0.0",
-  "description": "Elastic agent plugin: agent skills for Elasticsearch, Kibana, Observability, Security and Elastic Cloud, plus the Elastic Docs MCP server.",
+  "description": "Elastic's Agent Plugin - skills for building with the Elastic stack.",
   "author": {
     "name": "Elastic",
     "url": "https://www.elastic.co"
@@ -38,7 +38,7 @@
         ],
         "websiteURL": "https://www.elastic.co",
         "supportURL": "https://support.elastic.co",
-        "privacyPolicyURL": "https://www.elastic.co/legal/privacy-statement",
+        "privacyPolicyURL": "https://www.elastic.co/trust/privacy",
         "termsOfServiceURL": "https://www.elastic.co/legal/customer-agreements",
         "defaultPrompt": [
           "Write an ES|QL query for the top 10 error messages in my logs today",
