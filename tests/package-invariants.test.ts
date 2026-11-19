@@ -177,21 +177,37 @@ describe('package contents', () => {
     });
   });
 
-  it('ships the same Elastic Docs MCP server in Antigravity format (mcp_config.json)', () => {
-    // Google Antigravity reads mcp_config.json (serverUrl), not mcp.json.
-    expect(readJson('mcp_config.json')).toEqual({
-      mcpServers: {
-        'elastic-docs': {
-          serverUrl: 'https://www.elastic.co/docs/_mcp/',
-        },
-      },
-    });
-    const mcp = readJson('mcp.json').mcpServers;
-    const antigravity = readJson('mcp_config.json').mcpServers;
-    expect(Object.keys(antigravity)).toEqual(Object.keys(mcp));
-    for (const [key, server] of Object.entries(mcp)) {
-      expect(antigravity[key].serverUrl).toBe(server.url);
-    }
+  it('mcp_config.json (Google Antigravity) mirrors mcp.json server by server', () => {
+    // Antigravity reads mcp_config.json, not mcp.json, so edit both together:
+    // same server keys, each field translated through fieldMap (mcp.json ->
+    // mcp_config.json; null = dropped, Antigravity infers the transport from
+    // serverUrl or command). Unmapped fields fail, so new config is mapped on
+    // purpose rather than silently left out of mcp_config.json.
+    const fieldMap: Record<string, string | null> = {
+      type: null,
+      url: 'serverUrl',
+      headers: 'headers',
+      command: 'command',
+      args: 'args',
+      env: 'env',
+    };
+    const toAntigravity = (key: string, server: Json): Json => {
+      const out: Json = {};
+      for (const [field, value] of Object.entries(server)) {
+        if (!(field in fieldMap)) {
+          throw new Error(`mcp.json ${key}.${field}: no Antigravity mapping`);
+        }
+        const target = fieldMap[field];
+        if (target) out[target] = value;
+      }
+      return out;
+    };
+    const expected = Object.fromEntries(
+      Object.entries(readJson('mcp.json').mcpServers as Json).map(
+        ([key, server]) => [key, toAntigravity(key, server)],
+      ),
+    );
+    expect(readJson('mcp_config.json')).toEqual({ mcpServers: expected });
   });
 
   it('has no apps, hooks, or client-specific manifests (they block submission or are ignored)', () => {
