@@ -5,11 +5,12 @@ Guidance for AI coding agents working in this repository. `CLAUDE.md` is a symli
 ## What this repo is
 
 Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills plus the Elastic Docs MCP
-server, packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root, so
-Agent Plugins clients (Antigravity, Copilot CLI, Kiro, VS Code) install a release: the `stable`
-branch or the release ZIP, never `main`. ChatGPT and Codex users get it from the OpenAI plugin
-directory, where the same ZIP is uploaded. See
-[README.md](./README.md) for the full picture.
+server, packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root.
+Nothing is published yet. The first target is ChatGPT and Codex, through the OpenAI plugin
+directory, where the release ZIP is uploaded. Other Agent Plugins clients (Antigravity, Copilot CLI,
+Kiro, VS Code) read the same format but are not validated; don't document an install path for one
+until it is, and never point one at `main` (releases are the `stable` branch and the release ZIP).
+See [README.md](./README.md) for the full picture.
 
 ## Key constraints
 
@@ -22,7 +23,7 @@ directory, where the same ZIP is uploaded. See
   server and reject `.app.json` and hooks files at the root; apps and hooks block directory
   submission.
 - **The plugin package is exactly `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`,
-  `skills/`, `LICENSE`, `NOTICE.txt`** (`scripts/plugin-files.sh`). Anything else at the root is
+  `skills/`, `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root is
   repo tooling and must not be needed at runtime.
 - **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`).
   Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. The one exception is

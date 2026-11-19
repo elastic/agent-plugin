@@ -28,10 +28,9 @@ stable ──────────●──────── tag v{version} 
 6. **Backport Release to Main** opens a PR from `stable` into `main`. Merge it with a merge commit
    too; until it lands, `main` still shows the previous version.
 
-Merging to `main` never releases anything, and no install instructions point at `main`. Kiro
-installs from the `stable` branch; Antigravity, Copilot CLI and VS Code can't select a branch, so
-they install from the unpacked release ZIP (see the README).
-ChatGPT and Codex users get a release only after its ZIP is uploaded to, approved in, and published
+Merging to `main` never releases anything. A release exists in two forms, the `stable` branch and
+the GitHub Release ZIP; install instructions for any client must point at one of those, never at
+`main`. ChatGPT and Codex users get a release only after its ZIP is uploaded to, approved in, and published
 from the OpenAI plugin directory (below). Not every release needs a submission; batching is fine.
 
 ## Versioning

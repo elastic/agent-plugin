@@ -18,14 +18,14 @@
 
 # Zip the plugin package (plugin.json at the zip root) into
 # dist/elastic-agent-plugin-<version>.zip: the file attached to GitHub
-# Releases and uploaded to the OpenAI plugin directory. Only the files in
-# scripts/plugin-files.sh ship; repo tooling stays out.
+# Releases and uploaded to the OpenAI plugin directory. Only PLUGIN_FILES
+# ship; repo tooling stays out.
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=scripts/plugin-files.sh
-source "$ROOT/scripts/plugin-files.sh"
+# The plugin package, relative to the repo root.
+PLUGIN_FILES=(plugin.json mcp.json mcp_config.json assets skills LICENSE NOTICE.txt)
 
 version=$(jq -r '.version' "$ROOT/plugin.json")
 out="$ROOT/dist/elastic-agent-plugin-${version}.zip"

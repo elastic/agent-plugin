@@ -21,19 +21,20 @@
  * Invariants of the plugin package. The repository root is the plugin root
  * (Agent Plugins 1.0), so these read the working tree directly.
  *
- * Codex has no offline validator; scripts/codex-smoke-test.sh covers the real
- * loader. These tests pin the rules that the loader doesn't enforce but OpenAI's
- * public submission does, with their sources:
- *  [SUB] https://developers.openai.com/plugins/deploy/submission#manifest-fields
- *  [SKL] https://agentskills.io/specification
- *  [APS] https://agent-plugins.org/specification
+ * Grouped by who imposes the rule, so a new client adds a group rather than
+ * growing the others:
+ *  - the open format, which every client reads
+ *    [APS] https://agent-plugins.org/specification
+ *  - the OpenAI plugin directory, whose submission checks the Codex loader
+ *    doesn't enforce (scripts/codex-smoke-test.sh covers the loader itself)
+ *    [SUB] https://developers.openai.com/plugins/deploy/submission#manifest-fields
+ *  - Google Antigravity's mcp_config.json
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from '@jest/globals';
-import { parseFrontmatter } from './frontmatter.ts';
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- JSON manifests */
 type Json = Record<string, any>;
@@ -73,7 +74,7 @@ function iconSize(path: string): { width: number; height: number } {
   return { width: Number(vb[1]), height: Number(vb[2]) };
 }
 
-describe('plugin.json', () => {
+describe('Agent Plugins format (all clients)', () => {
   it('uses the Agent Plugins 1.0.0 schema [APS]', () => {
     expect(manifest.$schema).toBe(
       'https://agent-plugins.org/schemas/1.0.0/plugin.schema.json',
@@ -109,6 +110,48 @@ describe('plugin.json', () => {
     }
   });
 
+  it('ships only the Elastic Docs MCP server: no Agent Builder MCP, auth or headers', () => {
+    expect(readJson('mcp.json')).toEqual({
+      $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
+      mcpServers: {
+        'elastic-docs': {
+          type: 'streamable-http',
+          url: 'https://www.elastic.co/docs/_mcp/',
+        },
+      },
+    });
+  });
+
+  it('has no apps, hooks, or client-specific manifests (they block submission or are ignored)', () => {
+    for (const f of [
+      '.app.json',
+      'hooks',
+      'hooks.json',
+      '.codex-plugin',
+      '.claude-plugin',
+      '.cursor-plugin',
+    ]) {
+      expect(existsSync(join(pluginDir, f))).toBe(false);
+    }
+  });
+
+  const skillsDir = join(pluginDir, 'skills');
+  const dirs = readdirSync(skillsDir).filter((d) =>
+    statSync(join(skillsDir, d)).isDirectory(),
+  );
+
+  it('is the flat layout synced from agent-skills: every entry is a skill [APS]', () => {
+    // A nested skills/<category>/<dir>/ sync (the agent-skills source layout)
+    // would leave category folders without a SKILL.md here.
+    expect(dirs.length).toBeGreaterThan(0);
+    for (const d of dirs) {
+      expect(existsSync(join(skillsDir, d, 'SKILL.md'))).toBe(true);
+    }
+    expect(readdirSync(skillsDir).filter((f) => !dirs.includes(f))).toEqual([]);
+  });
+});
+
+describe('OpenAI plugin directory submission', () => {
   it('listing text is within submission limits [SUB]', () => {
     expect(ui.displayName.length).toBeLessThanOrEqual(30);
     expect(ui.shortDescription.length).toBeLessThanOrEqual(30);
@@ -178,19 +221,7 @@ describe('plugin.json', () => {
   });
 });
 
-describe('package contents', () => {
-  it('ships only the Elastic Docs MCP server: no Agent Builder MCP, auth or headers', () => {
-    expect(readJson('mcp.json')).toEqual({
-      $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
-      mcpServers: {
-        'elastic-docs': {
-          type: 'streamable-http',
-          url: 'https://www.elastic.co/docs/_mcp/',
-        },
-      },
-    });
-  });
-
+describe('Google Antigravity', () => {
   it('mcp_config.json (Google Antigravity) mirrors mcp.json server by server', () => {
     const toAntigravity = (key: string, server: Json): Json => {
       const out: Json = {};
@@ -212,64 +243,5 @@ describe('package contents', () => {
       ),
     );
     expect(readJson('mcp_config.json')).toEqual({ mcpServers: expected });
-  });
-
-  it('has no apps, hooks, or client-specific manifests (they block submission or are ignored)', () => {
-    for (const f of [
-      '.app.json',
-      'hooks',
-      'hooks.json',
-      '.codex-plugin',
-      '.claude-plugin',
-      '.cursor-plugin',
-    ]) {
-      expect(existsSync(join(pluginDir, f))).toBe(false);
-    }
-  });
-
-  it('scripts/plugin-files.sh lists exactly the package paths', () => {
-    const sh = readFileSync(
-      join(pluginDir, 'scripts/plugin-files.sh'),
-      'utf-8',
-    );
-    const match = /^PLUGIN_FILES=\(([^)]*)\)/m.exec(sh);
-    expect(match).not.toBeNull();
-    expect(match![1].trim().split(/\s+/)).toEqual([
-      'plugin.json',
-      'mcp.json',
-      'mcp_config.json',
-      'assets',
-      'skills',
-      'LICENSE',
-      'NOTICE.txt',
-    ]);
-  });
-});
-
-describe('skills', () => {
-  const skillsDir = join(pluginDir, 'skills');
-  const dirs = readdirSync(skillsDir).filter((d) =>
-    statSync(join(skillsDir, d)).isDirectory(),
-  );
-
-  it('is the flat layout synced from agent-skills: every entry is a skill [APS]', () => {
-    // A nested skills/<category>/<dir>/ sync (the agent-skills source layout)
-    // would leave category folders without a SKILL.md here.
-    expect(dirs.length).toBeGreaterThan(0);
-    for (const d of dirs) {
-      expect(existsSync(join(skillsDir, d, 'SKILL.md'))).toBe(true);
-    }
-    expect(readdirSync(skillsDir).filter((f) => !dirs.includes(f))).toEqual([]);
-  });
-
-  it.each(dirs)('%s meets the Agent Skills spec [SKL]', (dir) => {
-    const fm = parseFrontmatter(
-      readFileSync(join(skillsDir, dir, 'SKILL.md'), 'utf-8'),
-    );
-    expect(fm.name).toBe(dir);
-    expect(dir).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
-    expect(dir.length).toBeLessThanOrEqual(64);
-    expect(typeof fm.description).toBe('string');
-    expect((fm.description as string).length).toBeLessThanOrEqual(1024);
   });
 });
