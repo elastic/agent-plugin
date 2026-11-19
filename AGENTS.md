@@ -56,9 +56,9 @@ npm run package     # dist/elastic-agent-plugin-<version>.zip
 
 - Use `gh` for GitHub operations, and push branches to `origin` (no forks).
 - Conventional Commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`). When a PR touches the
-  plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), its title becomes the changelog
-  entry; label `skip-changelog` to opt out. PRs that only touch tooling, workflows or docs get no
-  entry.
+  plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), its title
+  becomes the changelog entry; label `skip-changelog` to opt out. PRs that only touch tooling,
+  workflows or docs get no entry.
 - Changes land on `main` via pull request. Never force-push `main`.
 
 ## AI attribution

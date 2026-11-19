@@ -178,11 +178,8 @@ describe('package contents', () => {
   });
 
   it('mcp_config.json (Google Antigravity) mirrors mcp.json server by server', () => {
-    // Antigravity reads mcp_config.json, not mcp.json, so edit both together:
-    // same server keys, each field translated through fieldMap (mcp.json ->
-    // mcp_config.json; null = dropped, Antigravity infers the transport from
-    // serverUrl or command). Unmapped fields fail, so new config is mapped on
-    // purpose rather than silently left out of mcp_config.json.
+    // mcp.json field -> mcp_config.json field. null: dropped, Antigravity
+    // infers the transport. Unmapped fields fail so none is silently skipped.
     const fieldMap: Record<string, string | null> = {
       type: null,
       url: 'serverUrl',
