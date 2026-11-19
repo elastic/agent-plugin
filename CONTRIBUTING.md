@@ -35,8 +35,9 @@ npm run test:codex   # needs the codex CLI >= 0.147
 
 The changelog follows the [Keep a Changelog](https://keepachangelog.com/) format. For PRs that
 change the plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), CI
-generates an entry from the PR title into the `[Unreleased]` section; PRs that only touch tooling,
-workflows or docs get none. Add the `skip-changelog` label if a plugin change doesn't warrant an entry. Adding the
+generates an entry from the PR title into the `[Unreleased]` section (once: edit `CHANGELOG.md` by
+hand if the title changes afterwards); PRs that only touch tooling, workflows or docs get none. Add
+the `skip-changelog` label if a plugin change doesn't warrant an entry. Adding the
 label _after_ a changelog commit was generated reverts that commit.
 
 ## Commit messages

@@ -15,11 +15,12 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Sourced by package-plugin.sh and codex-smoke-test.sh.
+# Sourced by package-plugin.sh.
 #
 # The repository root is the plugin root (Agent Plugins 1.0), so git-based
-# installs see the whole repo. The OpenAI directory ZIP and the smoke test
-# take only the plugin package: these paths, relative to the repo root.
+# installs see the whole repo. The OpenAI directory ZIP (which the smoke test
+# installs) takes only the plugin package: these paths, relative to the repo
+# root.
 # tests/package-invariants.test.ts checks this list against plugin.json.
 
-PLUGIN_FILES=(plugin.json mcp.json mcp_config.json assets skills)
+PLUGIN_FILES=(plugin.json mcp.json mcp_config.json assets skills LICENSE NOTICE.txt)

@@ -15,8 +15,9 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Manual: open a release PR that bumps the plugin version and stamps the
-# changelog. Merging it triggers release-tag.yml.
+# Manual: open a release PR from main into stable that bumps the plugin
+# version and stamps the changelog. Merging it triggers release-tag.yml and
+# release-backport.yml.
 
 name: Release
 
@@ -60,8 +61,10 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          current=$(jq -r '.version' plugin.json)
-          echo "Current version (main): $current"
+          # stable holds the last release; before the first release it doesn't exist.
+          current=$(git show origin/stable:plugin.json 2>/dev/null | jq -r '.version' || true)
+          current=${current:-0.0.0}
+          echo "Current version (stable): $current"
           echo "Target version:  $INPUT_VERSION"
 
           IFS='.' read -r cur_major cur_minor cur_patch <<< "$current"
@@ -149,6 +152,12 @@ jobs:
           # workflows; workflow_dispatch is the exception, so start CI explicitly.
           gh workflow run ci.yml --ref "$branch"
 
+          # First release: create stable from the commit main started at, so the
+          # release PR shows everything that ships.
+          if ! git ls-remote --exit-code --heads origin stable >/dev/null; then
+            git push origin "$(git rev-list --max-parents=0 origin/main | tail -n 1):refs/heads/stable"
+          fi
+
           if [ -n "$(gh pr list --head "$branch" --state open --json number -q '.[0].number')" ]; then
             echo "Release PR for $branch already open; branch updated."
             exit 0
@@ -157,8 +166,8 @@ jobs:
             --description "No changelog entry needed" 2>/dev/null || true
 
           gh pr create \
-            --base main \
+            --base stable \
             --head "$branch" \
             --title "release: v${INPUT_VERSION}" \
-            --body "Automated release PR for v${INPUT_VERSION}. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-agent-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
+            --body "Automated release PR for v${INPUT_VERSION}. Merge with a merge commit, not a squash. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-agent-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
             --label "skip-changelog"

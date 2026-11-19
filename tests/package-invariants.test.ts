@@ -240,6 +240,8 @@ describe('package contents', () => {
       'mcp_config.json',
       'assets',
       'skills',
+      'LICENSE',
+      'NOTICE.txt',
     ]);
   });
 });

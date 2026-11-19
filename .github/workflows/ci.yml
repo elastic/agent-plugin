@@ -19,9 +19,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, stable]
   pull_request:
-    branches: [main]
+    branches: [main, stable]
   workflow_dispatch:
   schedule:
     - cron: '0 6 * * *'

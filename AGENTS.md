@@ -6,9 +6,10 @@ Guidance for AI coding agents working in this repository. `CLAUDE.md` is a symli
 
 Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills plus the Elastic Docs MCP
 server, packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root, so
-Agent Plugins clients (Antigravity, Codex marketplaces, Copilot CLI, Kiro, VS Code) install from
-the repo URL; ChatGPT and Codex users get it from the OpenAI plugin directory, where it is uploaded
-as a ZIP. See [README.md](./README.md) for the full picture.
+Agent Plugins clients (Antigravity, Copilot CLI, Kiro, VS Code) install a release: the `stable`
+branch or the release ZIP, never `main`. ChatGPT and Codex users get it from the OpenAI plugin
+directory, where the same ZIP is uploaded. See
+[README.md](./README.md) for the full picture.
 
 ## Key constraints
 
@@ -17,11 +18,12 @@ as a ZIP. See [README.md](./README.md) for the full picture.
   is no build step; the committed tree is the shipped tree.
 - **Do not bump `version` in `plugin.json` by hand.** The Release workflow owns it.
 - **Only the Elastic Docs MCP server ships.** Never add the Agent Builder MCP server, auth, headers,
-  apps (`.app.json`) or hooks. The package invariant tests reject them, and apps and hooks block
-  directory submission.
-- **The plugin package is exactly `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`**
-  (`scripts/plugin-files.sh`). Anything else at the root is repo tooling and must not be needed at
-  runtime.
+  apps (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to exactly that one
+  server and reject `.app.json` and hooks files at the root; apps and hooks block directory
+  submission.
+- **The plugin package is exactly `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`,
+  `skills/`, `LICENSE`, `NOTICE.txt`** (`scripts/plugin-files.sh`). Anything else at the root is
+  repo tooling and must not be needed at runtime.
 - **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`).
   Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. The one exception is
   `mcp_config.json`, for Google Antigravity (see below).
@@ -78,10 +80,11 @@ agy plugin validate dist/elastic-agent-plugin-*.zip  # Antigravity loader check 
 
 - Use `gh` for GitHub operations, and push branches to `origin` (no forks).
 - Conventional Commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`). When a PR touches the
-  plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), its title
-  becomes the changelog entry; label `skip-changelog` to opt out. PRs that only touch tooling,
-  workflows or docs get no entry.
-- Changes land on `main` via pull request. Never force-push `main`.
+  plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), CI adds a
+  changelog entry from its title, once (edit `CHANGELOG.md` by hand if the title changes later);
+  label `skip-changelog` to opt out. PRs that only touch tooling, workflows or docs get no entry.
+- Changes land on `main` via pull request. `stable` is the release branch and only moves by merging
+  a release PR. Never force-push `main` or `stable`, and never commit to `stable` directly.
 
 ## AI attribution
 
@@ -94,11 +97,13 @@ Assisted-by: Claude Code <noreply@anthropic.com>
 
 ## CI and releases
 
-- `ci.yml`: lint, test, then the Codex smoke test and packaging. It publishes nothing.
+- `ci.yml`: lint, test, then packaging and the Codex smoke test against the built ZIP. It publishes nothing.
 - `changelog.yml`: commits a changelog entry from the PR title.
-- `release.yml`: manual. Bumps the version, stamps the changelog, and opens a release PR.
-- `release-tag.yml`: when the plugin version changes on `main`, re-runs all checks, tags
+- `release.yml`: manual. Branches from `main`, bumps the version, stamps the changelog, and opens a
+  release PR into `stable`.
+- `release-tag.yml`: when the plugin version changes on `stable`, re-runs all checks, tags
   `v{version}`, and creates a GitHub Release with `elastic-agent-plugin-{version}.zip`.
+- `release-backport.yml`: after a release lands on `stable`, opens a PR merging it back into `main`.
 
 Submitting the ZIP to the OpenAI plugin directory is a manual step; see
 [RELEASING.md](./RELEASING.md).

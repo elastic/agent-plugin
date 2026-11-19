@@ -16,13 +16,13 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Install the working-tree plugin into a throwaway CODEX_HOME and assert that
-# the real Codex loader sees exactly what we ship:
+# Build the plugin ZIP (the file uploaded to the OpenAI plugin directory),
+# install it into a throwaway CODEX_HOME, and assert that the real Codex loader
+# sees exactly what we ship:
 #   - every skills/*/SKILL.md, namespaced as <plugin>:<name>
 #   - the elastic-docs MCP server, and no other MCP server
-# It copies the plugin package (scripts/plugin-files.sh) into a temporary
-# local marketplace, since the plugin is distributed through the OpenAI
-# plugin directory rather than a marketplace.
+# Codex installs local plugins only through a marketplace, so the ZIP is
+# unpacked into a temporary one that exists just for this test.
 # Needs the `codex` CLI (>= 0.147; set CODEX to use another binary) and jq.
 # Needs no OpenAI credentials: it renders the prompt (`codex debug
 # prompt-input`) and never calls a model.
@@ -32,8 +32,6 @@ set -euo pipefail
 codex() { command "${CODEX:-codex}" "$@"; }
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=scripts/plugin-files.sh
-source "$ROOT/scripts/plugin-files.sh"
 MANIFEST="$ROOT/plugin.json"
 
 plugin=$(jq -r '.name' "$MANIFEST")
@@ -49,7 +47,8 @@ echo "$(codex --version 2>/dev/null || echo 'codex ?')"
 mp="$work/marketplace"
 PLUGIN_DIR="$mp/plugins/$plugin"
 mkdir -p "$mp/.agents/plugins" "$PLUGIN_DIR"
-(cd "$ROOT" && cp -R "${PLUGIN_FILES[@]}" "$PLUGIN_DIR/")
+bash "$ROOT/scripts/package-plugin.sh"
+unzip -q "$ROOT/dist/elastic-agent-plugin-${version}.zip" -d "$PLUGIN_DIR"
 jq -n --arg p "$plugin" --arg m "$marketplace" '{
   name: $m,
   interface: {displayName: "Smoke test"},
@@ -61,7 +60,7 @@ jq -n --arg p "$plugin" --arg m "$marketplace" '{
   }]
 }' >"$mp/.agents/plugins/marketplace.json"
 
-echo "Installing ${plugin}@${marketplace} v${version} from the working tree"
+echo "Installing ${plugin}@${marketplace} v${version} from the ZIP"
 codex plugin marketplace add "$mp" >/dev/null
 codex plugin add "${plugin}@${marketplace}" >/dev/null
 
@@ -76,7 +75,7 @@ if [ "$installed" != "${version} true" ]; then
 fi
 
 # --- skills ------------------------------------------------------------------
-expected=$(find "$PLUGIN_DIR/skills" -mindepth 2 -maxdepth 2 -name SKILL.md -print0 |
+expected=$(find "$ROOT/skills" -mindepth 2 -maxdepth 2 -name SKILL.md -print0 |
   xargs -0 -n1 awk '/^---/{n++; next} n==1 && /^name:/{sub(/^name:[ \t]*/, ""); gsub(/["\x27]/, ""); print; exit}' |
   sed "s/^/${plugin}:/" | sort -u)
 

@@ -1,0 +1,78 @@
+# Copyright Elastic Technologies Inc. and/or licensed to Elastic Technologies Inc. under one
+# or more contributor license agreements. See the NOTICE file distributed with
+# this work for additional information regarding copyright
+# ownership. Elastic Technologies Inc. licenses this file to you under
+# the Apache License, Version 2.0 (the "License"); you may
+# not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# After a release lands on stable, open a PR that merges stable back into
+# main, so main carries the version bump and the stamped changelog.
+
+name: Backport Release to Main
+
+on:
+  push:
+    branches: [stable]
+    paths:
+      - 'plugin.json'
+      - 'CHANGELOG.md'
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write # dispatch CI on the backport branch
+
+jobs:
+  backport:
+    name: Sync main with stable
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: stable
+          fetch-depth: 0
+
+      - name: Create backport PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(jq -r '.version' plugin.json)
+          branch="automation/backport-v${version}"
+
+          if git merge-base --is-ancestor stable origin/main; then
+            echo "main already contains stable; nothing to backport."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch" stable
+          # Force: a failed earlier run may have left this automation branch behind.
+          git push --force origin "$branch"
+          # Pushes and PRs made with GITHUB_TOKEN don't trigger push/pull_request
+          # workflows; workflow_dispatch is the exception, so start CI explicitly.
+          gh workflow run ci.yml --ref "$branch"
+
+          if [ -n "$(gh pr list --base main --head "$branch" --state open --json number -q '.[0].number')" ]; then
+            echo "Backport PR for $branch already open; branch updated."
+            exit 0
+          fi
+          gh label create skip-changelog --color ededed \
+            --description "No changelog entry needed" 2>/dev/null || true
+
+          gh pr create \
+            --base main \
+            --head "$branch" \
+            --title "chore: backport release v${version} to main" \
+            --body "Merges the v${version} release on stable back into main so both branches share history. Merge with a merge commit, not a squash." \
+            --label "skip-changelog"

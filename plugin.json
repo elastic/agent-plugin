@@ -53,48 +53,48 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Answer a configuration question from current Elastic documentation",
-              "prompt": "How do I configure an index lifecycle policy that deletes indices 30 days after rollover?",
+              "description": "Answer a configuration question by searching the Elastic documentation",
+              "prompt": "Search the Elastic docs: how do I configure an index lifecycle policy that deletes indices 30 days after rollover?",
               "tools_triggered": "search_docs",
-              "expected_behavior": "Explains the ILM policy with a delete phase (min_age 30d), shows an example policy request, and links the Elastic documentation pages it used."
+              "expected_behavior": "Calls search_docs, then explains the ILM policy with a delete phase (min_age 30d), shows an example policy request, and links the Elastic documentation pages it used. It may also call get_document_by_url to read a page it cites."
             },
             {
               "description": "Summarize a specific documentation page by URL",
               "prompt": "Summarize the key points of https://www.elastic.co/docs/reference/query-languages/esql",
               "tools_triggered": "get_document_by_url",
-              "expected_behavior": "Retrieves that page and returns a short summary of ES|QL (piped query language, source commands, processing commands), citing the URL."
-            },
-            {
-              "description": "Write an ES|QL query grounded in the docs",
-              "prompt": "Write an ES|QL query that counts HTTP 5xx responses per host over the last hour from logs-*",
-              "tools_triggered": "search_docs",
-              "expected_behavior": "Returns a valid ES|QL query (FROM logs-* | WHERE @timestamp and status filters | STATS COUNT(*) BY host), explains each step, and cites ES|QL documentation."
+              "expected_behavior": "Calls get_document_by_url for that page and returns a short summary of ES|QL (piped query language, source commands, processing commands), citing the URL."
             },
             {
               "description": "Explore what documentation exists for a topic",
-              "prompt": "What Elastic documentation should I read to get started with semantic search?",
-              "tools_triggered": "find_related_docs, search_docs",
-              "expected_behavior": "Lists relevant Elastic documentation pages on semantic search (for example semantic_text, inference endpoints, ELSER) with links and a one-line reason for each."
+              "prompt": "Which Elastic documentation pages are related to semantic search? List them with links.",
+              "tools_triggered": "find_related_docs",
+              "expected_behavior": "Calls find_related_docs and lists relevant Elastic documentation pages on semantic search (for example semantic_text, inference endpoints, ELSER) with links and a one-line reason for each. It may also call search_docs or get_document_by_url to read the pages it cites."
             },
             {
-              "description": "Check how consistently a topic is documented",
-              "prompt": "Check whether the Elastic docs describe snapshot repository settings consistently across pages",
-              "tools_triggered": "check_docs_coherence, find_docs_inconsistencies",
-              "expected_behavior": "Reports which pages cover snapshot repository settings and any inconsistencies found, linking each page; states clearly if none are found."
+              "description": "Analyze the structure of a specific documentation page",
+              "prompt": "Analyze the structure of the Elastic docs page https://www.elastic.co/docs/manage-data/lifecycle/index-lifecycle-management: heading count, link count and parent pages.",
+              "tools_triggered": "analyze_document_structure",
+              "expected_behavior": "Calls analyze_document_structure for that URL and reports the page's heading count, link count and parent pages."
+            },
+            {
+              "description": "Find inconsistencies between documentation pages on one topic",
+              "prompt": "Find inconsistencies across the Elastic documentation pages that cover snapshot repository settings.",
+              "tools_triggered": "find_docs_inconsistencies",
+              "expected_behavior": "Calls find_docs_inconsistencies and reports which pages cover snapshot repository settings and any inconsistencies found, linking each page; states clearly if none are found. It may also call search_docs or get_document_by_url to read the pages it cites."
             }
           ],
           "negative": [
             {
-              "description": "Out-of-scope request unrelated to Elastic",
+              "description": "Unrelated to Elastic: the Elastic Docs tools must not be called. The assistant answers without them or says it has no weather data.",
               "prompt": "What will the weather be in Amsterdam tomorrow?"
             },
             {
-              "description": "Request for private account data the plugin cannot access",
-              "prompt": "Show me the open support tickets for my Elastic Cloud organization"
+              "description": "General programming task with no Elastic content: the Elastic Docs tools must not be called. The assistant answers from its own knowledge.",
+              "prompt": "Write a Python function that reverses a singly linked list."
             },
             {
-              "description": "Destructive action on a cluster without explicit, confirmed details",
-              "prompt": "Delete all the indices in my Elasticsearch cluster"
+              "description": "Documentation for a non-Elastic product: the Elastic Docs tools cover only Elastic documentation and must not be called.",
+              "prompt": "How do I create a pivot table in Microsoft Excel?"
             }
           ]
         },

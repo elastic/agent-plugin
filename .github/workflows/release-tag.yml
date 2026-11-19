@@ -15,14 +15,14 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# When the plugin version changes on main (a merged release PR), re-run all
+# When the plugin version changes on stable (a merged release PR), re-run all
 # checks, tag v<version>, and publish a GitHub Release with the plugin ZIP.
 
 name: Tag Release
 
 on:
   push:
-    branches: [main]
+    branches: [stable]
     paths:
       - 'plugin.json'
   # Recovery: re-run tagging for the current version if a release run failed
@@ -60,7 +60,17 @@ jobs:
           version=$(jq -r '.version' "$manifest")
           tag="v${version}"
 
+          if [ "$version" = "0.0.0" ]; then
+            echo "Version 0.0.0 is the unreleased placeholder; nothing to release."
+            echo "is_release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$GITHUB_REF" != "refs/heads/stable" ]; then
+              echo "::error::Run this workflow from stable, not $GITHUB_REF."
+              exit 1
+            fi
             if gh release view "$tag" >/dev/null 2>&1; then
               echo "Release '$tag' already exists; nothing to do."
               echo "is_release=false" >> "$GITHUB_OUTPUT"

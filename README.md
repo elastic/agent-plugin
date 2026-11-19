@@ -1,8 +1,8 @@
 # Elastic Agent Plugin
 
 Elastic's official agent plugin, packaged in the open
-[Agent Plugins 1.0](https://agent-plugins.org/) format so that any compatible client can install it
-from this repository, and published to the
+[Agent Plugins 1.0](https://agent-plugins.org/) format so that any compatible client can install its
+releases, and published to the
 [OpenAI plugin directory](https://developers.openai.com/codex/plugins) for ChatGPT and Codex. It
 ships:
 
@@ -21,16 +21,24 @@ It does **not** ship the Agent Builder MCP server. This is the open-format count
 **0.147.0 or later** (or a current Codex app); older versions load the skills but silently drop the
 MCP server. Skills are namespaced as `elastic:<skill>`, for example `elastic:elasticsearch-esql`.
 
-**Other Agent Plugins clients** install straight from this repository, since `plugin.json` is at
-the repository root. The forms below are the ones each client documents; only Codex is exercised by
-this repo's CI.
+**Other Agent Plugins clients** install a release, never `main` (the development branch). Releases
+live on the `stable` branch and as `elastic-agent-plugin-<version>.zip` on each
+[GitHub Release](https://github.com/elastic/agent-plugin/releases). Clients that can't select a
+branch install from the unpacked release ZIP:
 
-| Client      | How                                                                                      |
-| ----------- | ---------------------------------------------------------------------------------------- |
-| Antigravity | `git clone https://github.com/elastic/agent-plugin && agy plugin install ./agent-plugin` |
-| Copilot CLI | `copilot plugin install elastic/agent-plugin`                                            |
-| Kiro        | Powers → Add Custom Power → Import power from GitHub, with the repository URL            |
-| VS Code     | Install a plugin from the Git repository URL `https://github.com/elastic/agent-plugin`   |
+```sh
+gh release download -R elastic/agent-plugin -p '*.zip'
+unzip elastic-agent-plugin-*.zip -d elastic-agent-plugin
+```
+
+The forms below are the ones each client documents; only Codex is exercised by this repo's CI.
+
+| Client      | How                                                                                                              |
+| ----------- | ---------------------------------------------------------------------------------------------------------------- |
+| Antigravity | `agy plugin install ./elastic-agent-plugin` (the unpacked ZIP)                                                   |
+| Copilot CLI | `copilot plugin install ./elastic-agent-plugin` (the unpacked ZIP)                                               |
+| Kiro        | Powers → Add Custom Power → Import power from GitHub, with `https://github.com/elastic/agent-plugin/tree/stable` |
+| VS Code     | **Chat: Install Plugin from Source**, with the path of the unpacked ZIP                                          |
 
 For Claude Code, use the [`elastic/agent-skills`](https://github.com/elastic/agent-skills)
 marketplace; for Cursor, [`elastic/cursor-plugins`](https://github.com/elastic/cursor-plugins).
@@ -46,13 +54,14 @@ mcp.json                 # Elastic Docs MCP server
 mcp_config.json          # Same MCP servers as mcp.json, in Google Antigravity's format
 assets/                  # logo.png (1024x1024), elastic-glyph.svg (composer icon)
 skills/<name>/SKILL.md   # Synced from elastic/agent-skills; do not edit
+LICENSE, NOTICE.txt      # Ship with the package
 scripts/                 # package, smoke test, license headers
 tests/                   # Jest tests
 ```
 
-Only `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/` and `skills/` are the plugin package
-(`scripts/plugin-files.sh`). That is what the OpenAI ZIP and the Codex smoke test contain; clients
-that clone the repository ignore the rest.
+Only `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`, `LICENSE` and `NOTICE.txt`
+are the plugin package (`scripts/plugin-files.sh`). That is what the OpenAI ZIP contains, and the
+Codex smoke test installs from that ZIP; clients that clone the repository ignore the rest.
 
 ### Skills: synced flat
 
@@ -83,8 +92,8 @@ npm run test:codex  # install into a throwaway CODEX_HOME with the real Codex lo
 npm run package     # dist/elastic-agent-plugin-<version>.zip (the OpenAI upload)
 ```
 
-Codex has no offline plugin validator. `npm run test:codex` installs the plugin with the real Codex
-CLI (pinned in CI) and asserts that every skill and exactly one MCP server are visible.
+Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the
+real Codex CLI (pinned in CI) and asserts that every skill and exactly one MCP server are visible.
 `tests/package-invariants.test.ts` covers OpenAI's
 [submission limits](https://developers.openai.com/plugins/deploy/submission#manifest-fields), which
 the loader doesn't enforce, and the flat skills layout.

@@ -1,6 +1,9 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>elastic/renovate-config"],
+  "extends": [
+    "local>elastic/renovate-config",
+    "customManagers:githubActionsVersions"
+  ],
   "labels": ["skip-changelog"],
   "automergeStrategy": "squash",
   "automergeType": "pr",
