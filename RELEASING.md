@@ -35,8 +35,7 @@ from the OpenAI plugin directory (below). Not every release needs a submission; 
 
 ## Versioning
 
-[Semver](https://semver.org/). The current version is `0.0.0` (never released), so the first
-release is `0.1.0`.
+[Semver](https://semver.org/).
 
 - **Patch**: skill content fixes, docs, CI.
 - **Minor**: skills added or removed, listing or metadata changes.
