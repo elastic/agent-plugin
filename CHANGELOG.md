@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.0.1] - 2026-11-20
+
 ### Added
 
 - Initial Elastic agent plugin (Agent Plugins 1.0): Elastic agent skills (synced from `elastic/agent-skills`) and the Elastic Docs MCP server.
