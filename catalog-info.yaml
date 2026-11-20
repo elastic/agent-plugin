@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/catalog-info.json
+apiVersion: backstage.io/v1alpha1
+kind: Component
+metadata:
+  name: agent-plugin
+  description: "Elastic's agent plugin (Agent Plugins 1.0) — agent skills and the Elastic Docs MCP server for ChatGPT, Codex and other compatible clients"
+  annotations:
+    backstage.io/source-location: 'url:https://github.com/elastic/agent-plugin/'
+    github.com/project-slug: 'elastic/agent-plugin'
+    github.com/team-slug: 'elastic/agent-skills-codeowners'
+  tags:
+    - javascript
+spec:
+  type: other
+  lifecycle: experimental
+  owner: group:agent-skills-codeowners

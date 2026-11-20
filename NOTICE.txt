@@ -1,0 +1,2 @@
+Elastic Agent Plugin
+Copyright 2026 Elastic Technologies Inc.

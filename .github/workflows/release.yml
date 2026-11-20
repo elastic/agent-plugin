@@ -1,0 +1,173 @@
+# Copyright Elastic Technologies Inc. and/or licensed to Elastic Technologies Inc. under one
+# or more contributor license agreements. See the NOTICE file distributed with
+# this work for additional information regarding copyright
+# ownership. Elastic Technologies Inc. licenses this file to you under
+# the Apache License, Version 2.0 (the "License"); you may
+# not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing,
+# software distributed under the License is distributed on an
+# "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+# KIND, either express or implied.  See the License for the
+# specific language governing permissions and limitations
+# under the License.
+
+# Manual: open a release PR from main into stable that bumps the plugin
+# version and stamps the changelog. Merging it triggers release-tag.yml and
+# release-backport.yml.
+
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version (X.Y.Z, one patch/minor/major bump)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+jobs:
+  release-pr:
+    name: Create Release PR
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Validate version input
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if ! echo "$INPUT_VERSION" | grep -qE '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version '$INPUT_VERSION' is not valid semver (expected X.Y.Z)"
+            exit 1
+          fi
+
+      - name: Check version is a logical bump
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          # stable holds the last release; before the first release it doesn't exist.
+          current=$(git show origin/stable:plugin.json 2>/dev/null | jq -r '.version' || true)
+          current=${current:-0.0.0}
+          echo "Current version (stable): $current"
+          echo "Target version:  $INPUT_VERSION"
+
+          IFS='.' read -r cur_major cur_minor cur_patch <<< "$current"
+          IFS='.' read -r new_major new_minor new_patch <<< "$INPUT_VERSION"
+
+          valid=false
+          # Major bump: X+1.0.0
+          if [ "$new_major" -eq $((cur_major + 1)) ] && [ "$new_minor" -eq 0 ] && [ "$new_patch" -eq 0 ]; then
+            valid=true
+          fi
+          # Minor bump: X.Y+1.0
+          if [ "$new_major" -eq "$cur_major" ] && [ "$new_minor" -eq $((cur_minor + 1)) ] && [ "$new_patch" -eq 0 ]; then
+            valid=true
+          fi
+          # Patch bump: X.Y.Z+1
+          if [ "$new_major" -eq "$cur_major" ] && [ "$new_minor" -eq "$cur_minor" ] && [ "$new_patch" -eq $((cur_patch + 1)) ]; then
+            valid=true
+          fi
+
+          if [ "$valid" != "true" ]; then
+            echo "::error::Version '$INPUT_VERSION' is not a single logical bump from '$current'. Expected one of: $cur_major.$cur_minor.$((cur_patch + 1)), $cur_major.$((cur_minor + 1)).0, or $((cur_major + 1)).0.0"
+            exit 1
+          fi
+
+      - name: Check tag does not already exist
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          if git rev-parse "v${INPUT_VERSION}" >/dev/null 2>&1; then
+            echo "::error::Tag 'v${INPUT_VERSION}' already exists"
+            exit 1
+          fi
+
+      - name: Bump version in plugin.json
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          jq --arg v "$INPUT_VERSION" '.version = $v' plugin.json > tmp.json
+          mv tmp.json plugin.json
+
+      - name: Stamp changelog
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          python3 - <<'PYEOF'
+          import os
+          from datetime import date
+
+          version = os.environ["INPUT_VERSION"]
+          today = date.today().isoformat()
+
+          with open("CHANGELOG.md", "r") as f:
+              content = f.read()
+
+          if "## [Unreleased]" not in content:
+              exit(0)
+
+          # Entries under [Unreleased] move to the new version. If there are
+          # none, say so rather than leaving an empty section.
+          head, _, rest = content.partition("## [Unreleased]")
+          unreleased, sep, tail = rest.partition("\n## [")
+          section = f"## [{version}] - {today}"
+          if not unreleased.strip():
+              section += "\n\nNo notable changes."
+          content = f"{head}## [Unreleased]\n\n{section}{unreleased}{sep}{tail}"
+
+          with open("CHANGELOG.md", "w") as f:
+              f.write(content)
+          PYEOF
+
+      - name: Create release branch and PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          branch="automation/release-v${INPUT_VERSION}"
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$branch"
+          git add plugin.json CHANGELOG.md
+          git commit -m "release: v${INPUT_VERSION}"
+          # Force: a failed earlier run may have left this automation branch behind.
+          git push --force origin "$branch"
+          # Pushes and PRs made with GITHUB_TOKEN don't trigger push/pull_request
+          # workflows; workflow_dispatch is the exception, so start CI explicitly.
+          gh workflow run ci.yml --ref "$branch"
+
+          # First release: create stable from the commit main started at, so the
+          # release PR shows everything that ships.
+          if ! git ls-remote --exit-code --heads origin stable >/dev/null; then
+            git push origin "$(git rev-list --max-parents=0 origin/main | tail -n 1):refs/heads/stable"
+          fi
+
+          if [ -n "$(gh pr list --head "$branch" --state open --json number -q '.[0].number')" ]; then
+            echo "Release PR for $branch already open; branch updated."
+            exit 0
+          fi
+          gh label create skip-changelog --color ededed \
+            --description "No changelog entry needed" 2>/dev/null || true
+
+          gh pr create \
+            --base stable \
+            --head "$branch" \
+            --title "release: v${INPUT_VERSION}" \
+            --body "Automated release PR for v${INPUT_VERSION}. Merge with a merge commit, not a squash. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-agent-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
+            --label "skip-changelog"

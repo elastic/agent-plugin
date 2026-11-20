@@ -1,0 +1,105 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "elastic",
+  "version": "0.0.1",
+  "description": "Elastic's Agent Plugin - skills for building with the Elastic stack.",
+  "author": {
+    "name": "Elastic",
+    "url": "https://www.elastic.co"
+  },
+  "homepage": "https://github.com/elastic/agent-plugin",
+  "repository": "https://github.com/elastic/agent-plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "elastic",
+    "elasticsearch",
+    "kibana",
+    "observability",
+    "security",
+    "cloud",
+    "esql",
+    "search"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Elastic",
+        "shortDescription": "Build with the Elastic stack",
+        "longDescription": "Build, query, and troubleshoot with Elasticsearch, Kibana, Elastic Observability, Elastic Security, and Elastic Cloud. Write and tune ES|QL and Query DSL, design index mappings, ingest and reindex data, diagnose cluster health, build Kibana dashboards, alerting rules and workflows, triage security alerts, investigate services and Kubernetes workloads, and provision Elastic Cloud projects. The bundled Elastic Docs connector searches the public Elastic documentation, so answers cite current docs.\n\nFor developers, SREs and security analysts who build on or operate Elastic. Skills that act on your own deployment use the credentials you provide in your environment; the plugin does not include access to any Elastic deployment. The Elastic Docs connector is read-only and covers Elastic 9.x and later documentation.",
+        "developerName": "Elastic",
+        "category": "Developer Tools",
+        "capabilities": [
+          "Search Elastic documentation",
+          "Write and optimize ES|QL and Query DSL",
+          "Design mappings and ingest data",
+          "Build Kibana dashboards, rules and workflows",
+          "Triage security alerts and observability issues",
+          "Provision Elastic Cloud"
+        ],
+        "websiteURL": "https://www.elastic.co",
+        "supportURL": "https://support.elastic.co",
+        "privacyPolicyURL": "https://www.elastic.co/trust/privacy",
+        "termsOfServiceURL": "https://www.elastic.co/legal/customer-agreements",
+        "defaultPrompt": [
+          "Write an ES|QL query for the top 10 error messages in my logs today",
+          "Why is my Elasticsearch cluster yellow, and how do I fix it?",
+          "Design an index mapping for product search with typo tolerance"
+        ],
+        "brandColor": "#0B64DD",
+        "composerIcon": "./assets/elastic-glyph.svg",
+        "logo": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Answer a configuration question by searching the Elastic documentation",
+              "prompt": "Search the Elastic docs: how do I configure an index lifecycle policy that deletes indices 30 days after rollover?",
+              "tools_triggered": "search_docs",
+              "expected_behavior": "Calls search_docs, then explains the ILM policy with a delete phase (min_age 30d), shows an example policy request, and links the Elastic documentation pages it used. It may also call get_document_by_url to read a page it cites."
+            },
+            {
+              "description": "Summarize a specific documentation page by URL",
+              "prompt": "Summarize the key points of https://www.elastic.co/docs/reference/query-languages/esql",
+              "tools_triggered": "get_document_by_url",
+              "expected_behavior": "Calls get_document_by_url for that page and returns a short summary of ES|QL (piped query language, source commands, processing commands), citing the URL."
+            },
+            {
+              "description": "Explore what documentation exists for a topic",
+              "prompt": "Which Elastic documentation pages are related to semantic search? List them with links.",
+              "tools_triggered": "find_related_docs",
+              "expected_behavior": "Calls find_related_docs and lists relevant Elastic documentation pages on semantic search (for example semantic_text, inference endpoints, ELSER) with links and a one-line reason for each. It may also call search_docs or get_document_by_url to read the pages it cites."
+            },
+            {
+              "description": "Analyze the structure of a specific documentation page",
+              "prompt": "Analyze the structure of the Elastic docs page https://www.elastic.co/docs/manage-data/lifecycle/index-lifecycle-management: heading count, link count and parent pages.",
+              "tools_triggered": "analyze_document_structure",
+              "expected_behavior": "Calls analyze_document_structure for that URL and reports the page's heading count, link count and parent pages."
+            },
+            {
+              "description": "Find inconsistencies between documentation pages on one topic",
+              "prompt": "Find inconsistencies across the Elastic documentation pages that cover snapshot repository settings.",
+              "tools_triggered": "find_docs_inconsistencies",
+              "expected_behavior": "Calls find_docs_inconsistencies and reports which pages cover snapshot repository settings and any inconsistencies found, linking each page; states clearly if none are found. It may also call search_docs or get_document_by_url to read the pages it cites."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Unrelated to Elastic: the Elastic Docs tools must not be called. The assistant answers without them or says it has no weather data.",
+              "prompt": "What will the weather be in Amsterdam tomorrow?"
+            },
+            {
+              "description": "General programming task with no Elastic content: the Elastic Docs tools must not be called. The assistant answers from its own knowledge.",
+              "prompt": "Write a Python function that reverses a singly linked list."
+            },
+            {
+              "description": "Documentation for a non-Elastic product: the Elastic Docs tools cover only Elastic documentation and must not be called.",
+              "prompt": "How do I create a pivot table in Microsoft Excel?"
+            }
+          ]
+        },
+        "commerce": false
+      }
+    }
+  }
+}
