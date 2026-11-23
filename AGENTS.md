@@ -22,38 +22,15 @@ See [README.md](./README.md) for the full picture.
   apps (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to exactly that one
   server and reject `.app.json` and hooks files at the root; apps and hooks block directory
   submission.
-- **The plugin package is exactly `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`,
-  `skills/`, `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root is
-  repo tooling and must not be needed at runtime.
+- **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`,
+  `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
+  is repo tooling and must not be needed at runtime.
 - **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`).
-  Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. The one exception is
-  `mcp_config.json`, for Google Antigravity (see below).
+  Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`.
 - **This repo is not a marketplace.** The plugin ships through the OpenAI plugin directory (ZIP
   upload) and as a plain Agent Plugins repo; Claude Code installs go through `elastic/agent-skills`.
 - **Never run `codex plugin add` or `codex plugin marketplace add` against the real `~/.codex`.**
   Use a throwaway `CODEX_HOME` (see `scripts/codex-smoke-test.sh`).
-
-## Google Antigravity
-
-Antigravity needs one file no other client uses: `mcp_config.json`.
-
-- **Why it exists.** Antigravity reads `mcp.json` only when its server-side
-  `enable-agent-plugins-spec` flag is on and `plugin.json` declares the Agent Plugins `$schema`.
-  Otherwise it loads MCP servers from `mcp_config.json` at the plugin root, in its own format. Ship
-  both until Antigravity reads `mcp.json` for everyone.
-- **Keep it in sync with `mcp.json`.** Every MCP change goes into both files: same server keys,
-  with each field translated to Antigravity's format (`url` → `serverUrl`; `headers`, `command`,
-  `args`, `env` unchanged; `type` left out because Antigravity infers the transport). The
-  `mcp_config.json` test in `tests/package-invariants.test.ts` fails on any drift. A new `mcp.json`
-  field fails it too until you add it to `ANTIGRAVITY_FIELD_MAP` (it has an Antigravity
-  equivalent) or `ANTIGRAVITY_UNMAPPABLE_FIELDS` (it doesn't).
-- **No `$schema`, `variables` or `oauth` in `mcp_config.json`.** It mirrors `mcp.json` and nothing
-  else; the Elastic Docs server needs no credentials.
-- **Validate the package, not the repo.** `agy plugin validate .` warns that the root `AGENTS.md`
-  is "never loaded" because Antigravity reads rules only from `rules/`. This file is guidance for
-  coding agents, not a plugin rule, so don't move it. `agy plugin validate` has no ignore option;
-  validate the packaged ZIP instead, which contains only the plugin files:
-  `npm run package && agy plugin validate dist/elastic-agent-plugin-*.zip`.
 
 ## Commands
 
@@ -65,7 +42,6 @@ npm test            # Jest
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # real Codex loader in a throwaway CODEX_HOME (CODEX=/path/to/codex to override)
 npm run package     # dist/elastic-agent-plugin-<version>.zip
-agy plugin validate dist/elastic-agent-plugin-*.zip  # Antigravity loader check (optional)
 ```
 
 ## Code style
@@ -81,7 +57,7 @@ agy plugin validate dist/elastic-agent-plugin-*.zip  # Antigravity loader check 
 
 - Use `gh` for GitHub operations, and push branches to `origin` (no forks).
 - Conventional Commit prefixes (`feat:`, `fix:`, `ci:`, `docs:`, `chore:`). When a PR touches the
-  plugin package (`plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`), CI adds a
+  plugin package (`plugin.json`, `mcp.json`, `assets/`, `skills/`), CI adds a
   changelog entry from its title, once (edit `CHANGELOG.md` by hand if the title changes later);
   label `skip-changelog` when a package change isn't user-facing. PRs that only touch tooling,
   workflows or docs get no entry.

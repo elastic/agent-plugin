@@ -37,7 +37,6 @@ The repository root is the plugin root.
 ```
 plugin.json              # Agent Plugins 1.0.0 manifest + extensions["com.openai"]
 mcp.json                 # Elastic Docs MCP server
-mcp_config.json          # Same MCP servers as mcp.json, in Google Antigravity's format
 assets/                  # logo.png (1024x1024), elastic-glyph.svg (composer icon)
 skills/<name>/SKILL.md   # Synced from elastic/agent-skills; do not edit
 LICENSE, NOTICE.txt      # Ship with the package
@@ -45,8 +44,8 @@ scripts/                 # package, smoke test, license headers
 tests/                   # Jest tests
 ```
 
-Only `plugin.json`, `mcp.json`, `mcp_config.json`, `assets/`, `skills/`, `LICENSE` and `NOTICE.txt`
-are the plugin package (`PLUGIN_FILES` in `scripts/package-plugin.sh`). That is what the release ZIP
+Only `plugin.json`, `mcp.json`, `assets/`, `skills/`, `LICENSE` and `NOTICE.txt` are the plugin
+package (`PLUGIN_FILES` in `scripts/package-plugin.sh`). That is what the release ZIP
 contains, and the Codex smoke test installs from that ZIP; the rest is repo tooling.
 
 ### Skills: synced flat
@@ -80,9 +79,9 @@ npm run package     # dist/elastic-agent-plugin-<version>.zip (the OpenAI upload
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the
 real Codex CLI (pinned in CI) and asserts that every skill and exactly one MCP server are visible.
 `tests/package-invariants.test.ts` is grouped by who imposes the rule: the open format (including
-the flat skills layout), OpenAI's
+the flat skills layout) and OpenAI's
 [submission limits](https://developers.openai.com/plugins/deploy/submission#manifest-fields), which
-the loader doesn't enforce, and Antigravity's `mcp_config.json`. Skill content is linted upstream
+the loader doesn't enforce. Skill content is linted upstream
 in `elastic/agent-skills`, not here.
 
 ## Releasing
