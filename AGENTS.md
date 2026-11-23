@@ -32,6 +32,14 @@ See [README.md](./README.md) for the full picture.
 - **Never run `codex plugin add` or `codex plugin marketplace add` against the real `~/.codex`.**
   Use a throwaway `CODEX_HOME` (see `scripts/codex-smoke-test.sh`).
 
+## Google Antigravity
+
+- **Validate the package, not the repo.** `agy plugin validate .` warns that the root `AGENTS.md`
+  is "never loaded" because Antigravity reads rules only from `rules/`. This file is guidance for
+  coding agents, not a plugin rule, so don't move it. `agy plugin validate` has no ignore option;
+  validate the packaged ZIP instead, which contains only the plugin files:
+  `npm run package && agy plugin validate dist/elastic-agent-plugin-*.zip`.
+
 ## Commands
 
 Requires Node.js 24+ and `jq`; the smoke test also needs the `codex` CLI ≥ 0.147.
@@ -42,6 +50,7 @@ npm test            # Jest
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # real Codex loader in a throwaway CODEX_HOME (CODEX=/path/to/codex to override)
 npm run package     # dist/elastic-agent-plugin-<version>.zip
+agy plugin validate dist/elastic-agent-plugin-*.zip  # Antigravity loader check (optional)
 ```
 
 ## Code style
