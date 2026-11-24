@@ -25,7 +25,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The plugin package, relative to the repo root.
-PLUGIN_FILES=(plugin.json mcp.json mcp_config.json assets skills LICENSE NOTICE.txt)
+PLUGIN_FILES=(plugin.json mcp.json assets skills LICENSE NOTICE.txt)
 
 version=$(jq -r '.version' "$ROOT/plugin.json")
 out="$ROOT/dist/elastic-agent-plugin-${version}.zip"
