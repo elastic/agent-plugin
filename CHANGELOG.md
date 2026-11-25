@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- chore: sync agent-skills 0.8.0 (#17)
+  - Skills added: `security-threat-hunting`
+
 ## [0.0.1] - 2026-11-20
 
 ### Added
