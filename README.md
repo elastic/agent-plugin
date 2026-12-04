@@ -7,6 +7,8 @@ Elastic's official agent plugin, packaged in the open
   Elastic Cloud, synced from [`elastic/agent-skills`](https://github.com/elastic/agent-skills).
 - **The Elastic Docs MCP server** (`https://www.elastic.co/docs/_mcp/`): public, read-only, no
   authentication.
+- **The Elastic MCP service** (`https://mcp.elastic.co/mcp`): works with Elastic Cloud and the
+  Serverless projects you can access. You sign in with OAuth, and it acts with your permissions.
 
 This is the open-format counterpart of
 [`elastic/claude-plugin`](https://github.com/elastic/claude-plugin) and
@@ -36,7 +38,7 @@ The repository root is the plugin root.
 
 ```
 plugin.json              # Agent Plugins 1.0.0 manifest + extensions["com.openai"]
-mcp.json                 # Elastic Docs MCP server
+mcp.json                 # Elastic Docs MCP server and Elastic MCP service
 assets/                  # logo.png (1024x1024), elastic-glyph.svg (composer icon)
 skills/<name>/SKILL.md   # Synced from elastic/agent-skills; do not edit
 LICENSE, NOTICE.txt      # Ship with the package
@@ -77,7 +79,7 @@ npm run package     # dist/elastic-agent-plugin-<version>.zip (the OpenAI upload
 ```
 
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the
-real Codex CLI (pinned in CI) and asserts that every skill and exactly one MCP server are visible.
+real Codex CLI (pinned in CI) and asserts that every skill and exactly the two MCP servers are visible.
 `tests/package-invariants.test.ts` is grouped by who imposes the rule: the open format (including
 the flat skills layout) and OpenAI's
 [submission limits](https://developers.openai.com/plugins/deploy/submission#manifest-fields), which

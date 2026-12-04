@@ -5,7 +5,7 @@ Guidance for AI coding agents working in this repository. `CLAUDE.md` is a symli
 ## What this repo is
 
 Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills plus the Elastic Docs MCP
-server, packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root.
+server and the Elastic MCP service (`mcp.elastic.co`), packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root.
 Nothing is published yet. The first target is ChatGPT and Codex, through the OpenAI plugin
 directory, where the release ZIP is uploaded. Other Agent Plugins clients (Antigravity, Copilot CLI,
 Kiro, VS Code) read the same format but are not validated; don't document an install path for one
@@ -18,10 +18,12 @@ See [README.md](./README.md) for the full picture.
   from `elastic/agent-skills`, and the next sync overwrites local edits. Fix skills upstream. There
   is no build step; the committed tree is the shipped tree.
 - **Do not bump `version` in `plugin.json` by hand.** The Release workflow owns it.
-- **Only the Elastic Docs MCP server ships.** Never add the Agent Builder MCP server, auth, headers,
-  apps (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to exactly that one
-  server and reject `.app.json` and hooks files at the root; apps and hooks block directory
-  submission.
+- **Exactly two MCP servers ship:** the Elastic Docs MCP server (`elastic-docs`, public, no
+  authentication) and the Elastic MCP service (`elastic`, `https://mcp.elastic.co/mcp`, OAuth 2.1).
+  Clients discover the OAuth authorization server from the service's 401 challenge, so its entry is
+  a URL only. Never add the Agent Builder MCP server, credentials, client IDs, headers, apps
+  (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to exactly those two servers
+  and reject `.app.json` and hooks files at the root; apps and hooks block directory submission.
 - **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`,
   `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
   is repo tooling and must not be needed at runtime.

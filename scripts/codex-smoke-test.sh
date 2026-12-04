@@ -20,7 +20,7 @@
 # install it into a throwaway CODEX_HOME, and assert that the real Codex loader
 # sees exactly what we ship:
 #   - every skills/*/SKILL.md, namespaced as <plugin>:<name>
-#   - the elastic-docs MCP server, and no other MCP server
+#   - the elastic-docs and elastic MCP servers, and no other MCP server
 # Codex installs local plugins only through a marketplace, so the ZIP is
 # unpacked into a temporary one that exists just for this test.
 # Needs the `codex` CLI (>= 0.147; set CODEX to use another binary) and jq.
@@ -99,7 +99,8 @@ echo "Skills: expected $(echo "$expected" | grep -c .) / visible $(echo "$actual
 
 # --- MCP servers -------------------------------------------------------------
 servers=$(codex mcp list --json | jq -r '.[] | "\(.name) \(.transport.type) \(.transport.url) \(.enabled)"' | sort)
-want="elastic-docs streamable_http https://www.elastic.co/docs/_mcp/ true"
+want="elastic streamable_http https://mcp.elastic.co/mcp true
+elastic-docs streamable_http https://www.elastic.co/docs/_mcp/ true"
 if [ "$servers" != "$want" ]; then
   echo "FAIL: MCP servers differ."
   echo "  expected: $want"

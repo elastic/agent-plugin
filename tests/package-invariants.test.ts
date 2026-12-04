@@ -95,13 +95,20 @@ describe('Agent Plugins format (all clients)', () => {
     }
   });
 
-  it('ships only the Elastic Docs MCP server: no Agent Builder MCP, auth or headers', () => {
+  it('ships exactly the Elastic Docs and Elastic MCP service servers: no Agent Builder MCP, credentials or headers', () => {
+    // The Elastic MCP service (mcp.elastic.co) is OAuth 2.1 protected. Clients
+    // discover the authorization server from its 401 challenge, so the entry
+    // carries a URL and nothing else: no client ID, secret, token or header.
     expect(readJson('mcp.json')).toEqual({
       $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
       mcpServers: {
         'elastic-docs': {
           type: 'streamable-http',
           url: 'https://www.elastic.co/docs/_mcp/',
+        },
+        elastic: {
+          type: 'streamable-http',
+          url: 'https://mcp.elastic.co/mcp',
         },
       },
     });
