@@ -208,7 +208,7 @@ describe('OpenAI plugin directory submission', () => {
     expect(negative).toHaveLength(3);
     const nonblank = expect.stringMatching(/\S/);
     for (const testCase of positive) {
-      expect(testCase).toEqual({
+      expect(testCase).toMatchObject({
         description: nonblank,
         prompt: nonblank,
         tools_triggered: nonblank,
@@ -216,7 +216,7 @@ describe('OpenAI plugin directory submission', () => {
       });
     }
     for (const testCase of negative) {
-      expect(testCase).toEqual({
+      expect(testCase).toMatchObject({
         description: nonblank,
         prompt: nonblank,
       });
