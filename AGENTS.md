@@ -5,7 +5,8 @@ Guidance for AI coding agents working in this repository. `CLAUDE.md` is a symli
 ## What this repo is
 
 Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills plus the Elastic Docs MCP
-server and the Elastic MCP service (`mcp.elastic.co`), packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root.
+server and the Elastic MCP service (`mcp.elastic.co`), packaged in the open Agent Plugins 1.0
+format. The repository root is the plugin root.
 Nothing is published yet. The first target is ChatGPT and Codex, through the OpenAI plugin
 directory, where the release ZIP is uploaded. Other Agent Plugins clients (Antigravity, Copilot CLI,
 Kiro, VS Code) read the same format but are not validated; don't document an install path for one

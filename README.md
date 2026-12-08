@@ -51,7 +51,7 @@ checkout root contains `plugin.json` and `mcp.json` and is ready to use without 
          "name": "elastic",
          "source": {
            "source": "local",
-           "path": "./Desktop/Dev/agent-plugin"
+           "path": "./path/to/agent-plugin"
          },
          "policy": {
            "installation": "AVAILABLE",
@@ -64,7 +64,7 @@ checkout root contains `plugin.json` and `mcp.json` and is ready to use without 
    ```
 
    Set `source.path` to your checkout's path relative to your home directory. Keep the `./`
-   prefix. The example points to `~/Desktop/Dev/agent-plugin`.
+   prefix.
 
 2. Restart the ChatGPT desktop app. In Work mode or Codex, open **Plugins** and select the
    **Personal** marketplace, or the display name from your existing marketplace.

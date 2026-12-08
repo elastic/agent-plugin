@@ -59,6 +59,12 @@ Needs an OpenAI platform account in Elastic's verified organization, with the ow
 **Apps Management Write**. See
 [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission).
 
+OpenAI allows one connected MCP server per plugin and only imports plugin-level review cases from
+packages with exactly one declared server. The current package declares both servers and stores the
+`elastic` cases in `plugin.json`. Confirm a compatible import path before merging the two-server
+change for release or uploading its ZIP. Track the submission work in
+[elastic/agentic-interface-program#267](https://github.com/elastic/agentic-interface-program/issues/267).
+
 1. Download the ZIP:
 
    ```sh
@@ -70,21 +76,37 @@ Needs an OpenAI platform account in Elastic's verified organization, with the ow
    developer identity, and upload the ZIP.
 3. **Metadata & Skills**: wait for the automated checks and resolve any findings. Fix them in this
    repo, cut a new patch release, and upload again. Never edit the ZIP by hand.
-4. **MCPs** (first submission only, or if the connection breaks): connect `elastic-docs`, choose
-   no authentication, and complete domain verification. The portal shows a token that must be
-   served as plain text at `https://www.elastic.co/.well-known/openai-apps-challenge` (or an
-   eligible parent origin). Wait for the tool scan to finish.
-5. **Review details**: [plugin.json](plugin.json) contains the 5 positive and 3 negative review
-   cases for the `elastic` server and the `OpenAI MCP` sample project. OpenAI imports plugin-level
-   cases only from packages that declare exactly one MCP server. This ZIP still declares two
-   servers, so resolve the review-case import before uploading it. Sign in with the reviewer
-   credentials and replay each case in a fresh chat. Write the release notes and add the demo
+4. **MCPs** (first submission, or if the connection breaks): connect `elastic` at
+   `https://mcp.elastic.co/mcp` and complete Elastic Cloud OAuth sign-in. Give the portal's domain
+   verification token to the MCP service team to serve as plain text at
+   `https://mcp.elastic.co/.well-known/openai-apps-challenge`. Complete verification in the portal
+   and wait for the tool scan.
+5. **Review details**: confirm that the portal imported all 5 positive and 3 negative cases
+   from [plugin.json](plugin.json) for `elastic`. Sign in with the reviewer credentials and replay
+   each case in a fresh chat against the fixture below. Write the release notes and add the demo
    recording URL before submitting for review.
 6. Once approved, select **Publish plugin**.
 
 Notes:
 
-- The MCP server cannot be added later to a plugin first published as skills-only, and its URL
-  can't be changed without contacting OpenAI support.
-- After publication, OpenAI rescans the docs MCP server daily. Tool changes on that server do not
+- OpenAI requires the connected server to be declared in the first uploaded ZIP. Contact OpenAI
+  support to change the connected server's origin after publication.
+- After publication, OpenAI rescans the connected MCP server daily. Tool changes on that server do not
   need a new ZIP. Skill and metadata changes do.
+
+### Reviewer fixture
+
+Give the reviewer account access to an Elasticsearch Serverless project named `OpenAI MCP`.
+The account needs to list the project and read index mappings, run ES|QL and Query DSL, and resolve
+data stream names. Keep these fixtures stable between reviews.
+
+- `brewed_awakening_products`: map `name` as `text` with a `keyword` multi-field,
+  `description` as `text`, `category` and `roast_level` as `keyword`, and `price` as `float`.
+  The `coffee-beans` category contains these four products over $20 in descending price order:
+  Kona Gold Reserve ($42), Blue Batak Peaberry ($28), Yirgacheffe Bloom ($24.50), and
+  Kilimanjaro Sunrise ($21).
+- Two products have `roast_level` set to `dark` and include the phrase “dark chocolate” in
+  their descriptions: Midnight Velvet Espresso (with molasses and toasted hazelnut) and
+  Monsoon Malabar (with pipe tobacco).
+- The `logs-webshop.*` pattern resolves to `logs-webshop.access-default` and
+  `logs-webshop.debug-default`. Both are data streams.

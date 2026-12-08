@@ -28,6 +28,7 @@
 # prompt-input`) and never calls a model.
 
 set -euo pipefail
+export LC_ALL=C
 
 codex() { command "${CODEX:-codex}" "$@"; }
 
