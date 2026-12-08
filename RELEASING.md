@@ -97,7 +97,7 @@ Track the submission work in
 Notes:
 
 - OpenAI requires the connected server to be declared in the first uploaded ZIP. Contact OpenAI
-  support to change the connected server's origin after publication.
+  support to change the connected server's URL after publication.
 - After publication, OpenAI rescans the connected MCP server daily. Tool changes on that server do not
   need a new ZIP. Skill and metadata changes do.
 

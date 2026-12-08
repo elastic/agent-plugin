@@ -25,11 +25,10 @@
       "interface": {
         "displayName": "Elastic",
         "shortDescription": "Build with the Elastic stack",
-        "longDescription": "Build, query, and troubleshoot with Elasticsearch, Kibana, Elastic Observability, Elastic Security, and Elastic Cloud. Write and tune ES|QL and Query DSL, design index mappings, ingest and reindex data, diagnose cluster health, build Kibana dashboards, alerting rules and workflows, triage security alerts, investigate services and Kubernetes workloads, and provision Elastic Cloud projects.\n\nSign in to the Elastic MCP service with Elastic Cloud OAuth to work with the Serverless projects you can access. The service acts with your account's permissions. The read-only Elastic Docs server searches public documentation for Elastic 9.x and later and requires no sign-in.",
+        "longDescription": "Build, query, and troubleshoot with Elasticsearch, Kibana, Elastic Observability, Elastic Security, and Elastic Cloud. Write and tune ES|QL and Query DSL, design index mappings, ingest and reindex data, diagnose cluster health, build Kibana dashboards, alerting rules and workflows, triage security alerts, investigate services and Kubernetes workloads, and provision Elastic Cloud projects.\n\nSign in to the Elastic MCP service with Elastic Cloud OAuth to work with the Serverless projects you can access. The service acts with your account's permissions.",
         "developerName": "Elastic",
         "category": "Developer Tools",
         "capabilities": [
-          "Search Elastic documentation",
           "Query accessible Elastic Cloud Serverless projects",
           "Write and optimize ES|QL and Query DSL",
           "Design mappings and ingest data",
