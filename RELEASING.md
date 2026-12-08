@@ -59,10 +59,17 @@ Needs an OpenAI platform account in Elastic's verified organization, with the ow
 **Apps Management Write**. See
 [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission).
 
-OpenAI allows one connected MCP server per plugin and only imports plugin-level review cases from
-packages with exactly one declared server. The current package declares both servers and stores the
-`elastic` cases in `plugin.json`. Confirm a compatible import path before merging the two-server
-change for release or uploading its ZIP. Track the submission work in
+Confirm a submission format compatible with the Agent Plugins 1.0 manifest before merging this
+change for release or uploading its ZIP:
+
+- OpenAI allows one connected MCP server per plugin and only imports plugin-level review cases
+  from packages with exactly one declared server. The current package declares both servers and
+  stores the `elastic` cases in `plugin.json`.
+- OpenAI requires explicit per-server OAuth metadata for public submissions, including an
+  authorization URL, token URL, and supported client mode. Agent Plugins 1.0 does not allow
+  per-server extensions in `mcp.json`. The portable package uses OAuth discovery at runtime.
+
+Track the submission work in
 [elastic/agentic-interface-program#267](https://github.com/elastic/agentic-interface-program/issues/267).
 
 1. Download the ZIP:
