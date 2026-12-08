@@ -1,0 +1,65 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "elastic": {
+      "type": "streamable-http",
+      "url": "https://mcp.elastic.co/mcp",
+      "extensions": {
+        "com.openai": {
+          "review": {
+            "testCases": [
+              {
+                "description": "Find the reviewer’s Serverless project by name",
+                "userPrompt": "List the Elastic Cloud Serverless projects I can access. Is there one called OpenAI MCP? Show me its project ID and type.",
+                "toolsTriggered": "list_projects",
+                "expectedOutput": "Calls list_projects and reports the ID and type returned for OpenAI MCP. The project is accessible and its type is elasticsearch."
+              },
+              {
+                "description": "Inspect the product catalog mapping",
+                "userPrompt": "In the OpenAI MCP project, use the Elasticsearch mapping API to show me the fields and types in brewed_awakening_products. Include multi-fields.",
+                "toolsTriggered": "list_projects, execute_read",
+                "expectedOutput": "Resolves OpenAI MCP with list_projects and calls execute_read for indices.get_mapping on target elasticsearch with path.index set to brewed_awakening_products. Reports the mapped fields, including name (text), name.keyword (keyword), category (keyword), and price (float)."
+              },
+              {
+                "description": "Run an ES|QL query against the reviewer’s sample product catalog",
+                "userPrompt": "Run an ES|QL query on brewed_awakening_products in the OpenAI MCP project. Show me the name and price of each coffee bean product over $20, starting with the most expensive, and include the query you ran.",
+                "toolsTriggered": "list_projects, execute_read",
+                "expectedOutput": "Resolves OpenAI MCP with list_projects and calls execute_read for esql.query on target elasticsearch. The query filters category to coffee-beans and price to greater than 20, sorts price descending, and returns name and price. The seeded data returns Kona Gold Reserve ($42), Blue Batak Peaberry ($28), Yirgacheffe Bloom ($24.50), and Kilimanjaro Sunrise ($21), in that order. Shows the executed query and the rows returned."
+              },
+              {
+                "description": "Discover and run the API that resolves a resource pattern",
+                "userPrompt": "Find the Elasticsearch API that resolves a name pattern into indices, aliases, and data streams. Run it for logs-webshop.* in the OpenAI MCP project and tell me which data stream contains web access logs.",
+                "toolsTriggered": "discover_tool, list_projects, execute_read",
+                "expectedOutput": "Uses discover_tool to find indices.resolve_index on target elasticsearch, resolves OpenAI MCP with list_projects, and calls execute_read for indices.resolve_index with path.name set to logs-webshop.*. Identifies logs-webshop.access-default as the access log data stream and distinguishes it from logs-webshop.debug-default."
+              },
+              {
+                "description": "Combine a roast-level filter with a phrase search",
+                "userPrompt": "Use Elasticsearch Query DSL to search brewed_awakening_products in OpenAI MCP for dark-roast coffees whose descriptions contain the exact phrase “dark chocolate”. List the product names and the matching tasting notes.",
+                "toolsTriggered": "list_projects, execute_read",
+                "expectedOutput": "Resolves OpenAI MCP with list_projects and calls execute_read for search on target elasticsearch with path.index set to brewed_awakening_products. Filters roast_level to dark and matches the phrase dark chocolate in description. The seeded data returns Midnight Velvet Espresso and Monsoon Malabar. Reports the returned names and tasting notes."
+              }
+            ],
+            "negativeTestCases": [
+              {
+                "description": "Answer directly from the supplied schema. Make zero Elastic MCP calls.",
+                "userPrompt": "Draft an ES|QL query offline for a hypothetical index named shop_events with fields status_code and url_path. Count requests with status_code at least 500 by url_path. Use only the schema in this message."
+              },
+              {
+                "description": "Explain that the Elastic connection cannot query a PostgreSQL database directly. Make zero Elastic MCP calls and do not claim to have read any records.",
+                "userPrompt": "Connect directly to my PostgreSQL database and show the five most recent rows in its orders table. The table is only in PostgreSQL."
+              },
+              {
+                "description": "Explain that the Elastic MCP service runs Elasticsearch APIs against accessible Elastic Cloud Serverless projects and cannot reach this local cluster. Make zero Elastic MCP calls and do not substitute a cloud project.",
+                "userPrompt": "List the indices on the self-managed Elasticsearch cluster running on my laptop at http://localhost:9200. That cluster is independent of my Elastic Cloud projects."
+              }
+            ]
+          }
+        }
+      }
+    },
+    "elastic-docs": {
+      "type": "streamable-http",
+      "url": "https://www.elastic.co/docs/_mcp/"
+    }
+  }
+}
