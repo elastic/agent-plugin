@@ -90,10 +90,11 @@ Track the submission work in
    `https://mcp.elastic.co/.well-known/openai-apps-challenge`. Complete verification in the portal
    and wait for the tool scan.
 5. **Review details**: use the submission format agreed in #267 to supply the 5 positive and 3
-   negative cases from [plugin.json](plugin.json) for `elastic). Verify that all eight appear in
-   the saved review details. Sign in with the reviewer credentials and replay each case in a fresh
-   chat against the fixture below. Write the release notes and add the demo recording URL before
-   submitting for review.
+   negative cases from [plugin.json](plugin.json) for `elastic`. Verify that all eight appear in
+   the saved review details. Use the portal's secure **Review details** form to provide the
+   dedicated account's credentials, login URL, and tenant or project details. Confirm that reviewers
+   can sign in without an MFA approval or a one-time code. Replay each case in a fresh chat
+   against the fixture below. Add the release notes and demo recording URL, then submit for review.
 6. Once approved, select **Publish plugin**.
 
 Notes:
