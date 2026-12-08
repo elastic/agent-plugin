@@ -84,11 +84,11 @@ Track the submission work in
    developer identity, and upload the ZIP.
 3. **Metadata & Skills**: wait for the automated checks and resolve any findings. Fix them in this
    repo, cut a new patch release, and upload again. Never edit the ZIP by hand.
-4. **MCPs** (first submission, or if the connection breaks): connect `elastic` at
-   `https://mcp.elastic.co/mcp` and complete Elastic Cloud OAuth sign-in. Give the portal's domain
-   verification token to the MCP service team to serve as plain text at
-   `https://mcp.elastic.co/.well-known/openai-apps-challenge`. Complete verification in the portal
-   and wait for the tool scan.
+4. **MCPs** (first submission, or if the connection breaks): open the connection setup for
+   `elastic` at `https://mcp.elastic.co/mcp`. Give the portal's domain verification token to the MCP
+   service team to serve as plain text at
+   `https://mcp.elastic.co/.well-known/openai-apps-challenge`. Verify the domain in the portal,
+   connect the server, and complete Elastic Cloud OAuth sign-in. Wait for the tool scan.
 5. **Review details**: use the submission format agreed in #267 to supply the 5 positive and 3
    negative cases from [plugin.json](plugin.json) for `elastic`. Verify that all eight appear in
    the saved review details. Use the portal's secure **Review details** form to provide the
