@@ -32,6 +32,51 @@ For Claude Code, use the [`elastic/agent-skills`](https://github.com/elastic/age
 marketplace; for Cursor, [`elastic/cursor-plugins`](https://github.com/elastic/cursor-plugins).
 This repo is not a marketplace.
 
+## Test locally in ChatGPT desktop
+
+Use a personal marketplace to install Elastic from a local checkout of this repository. The
+checkout root contains `plugin.json` and `mcp.json` and is ready to use without a build step.
+
+1. Create `~/.agents/plugins/marketplace.json` with this configuration. If you already have a
+   personal marketplace, add the Elastic entry to its `plugins` array.
+
+   ```json
+   {
+     "name": "personal",
+     "interface": {
+       "displayName": "Personal"
+     },
+     "plugins": [
+       {
+         "name": "elastic",
+         "source": {
+           "source": "local",
+           "path": "./Desktop/Dev/agent-plugin"
+         },
+         "policy": {
+           "installation": "AVAILABLE",
+           "authentication": "ON_INSTALL"
+         },
+         "category": "Developer Tools"
+       }
+     ]
+   }
+   ```
+
+   Set `source.path` to your checkout's path relative to your home directory. Keep the `./`
+   prefix. The example points to `~/Desktop/Dev/agent-plugin`.
+
+2. Restart the ChatGPT desktop app. In Work mode or Codex, open **Plugins** and select the
+   **Personal** marketplace, or the display name from your existing marketplace.
+3. Open **Elastic** and select **Install**. The marketplace entry makes the plugin available to
+   install. Installing it enables the bundled MCP servers. Sign in to Elastic Cloud through
+   OAuth when prompted. Elastic Docs is public and requires no sign-in.
+4. Start a new chat and ask, “Use the Elastic plugin to list accessible Elastic Cloud projects.”
+   The Elastic `list_projects` tool returns the projects your signed-in account can access.
+
+For more about marketplace configuration, see
+[OpenAI's local plugin setup guide](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually).
+
 ## Structure
 
 The repository root is the plugin root.

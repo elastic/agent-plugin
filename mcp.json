@@ -1,13 +1,13 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
   "mcpServers": {
-    "elastic-docs": {
-      "type": "streamable-http",
-      "url": "https://www.elastic.co/docs/_mcp/"
-    },
     "elastic": {
       "type": "streamable-http",
       "url": "https://mcp.elastic.co/mcp"
+    },
+    "elastic-docs": {
+      "type": "streamable-http",
+      "url": "https://www.elastic.co/docs/_mcp/"
     }
   }
 }
