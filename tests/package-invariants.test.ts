@@ -202,34 +202,23 @@ describe('OpenAI plugin directory submission', () => {
     }
   });
 
-  it('stages exactly 5 positive and 3 negative cases for the connected elastic server [SUB]', () => {
-    // OpenAI requires per-server cases for a multi-server package. The Plugin
-    // Creator review-materials reference gives the per-server field names.
-    // Agent Plugins 1.0 disallows per-server extensions in the shipped manifest.
-    const reviewMcp = readJson('review/mcp.json');
-    const { extensions, ...elasticTransport } = reviewMcp.mcpServers.elastic;
-    expect({
-      ...reviewMcp,
-      mcpServers: { ...reviewMcp.mcpServers, elastic: elasticTransport },
-    }).toEqual(readJson('mcp.json'));
-    expect(openai.review).not.toHaveProperty('test_cases');
-
-    const { testCases, negativeTestCases } = extensions['com.openai'].review;
-    expect(testCases).toHaveLength(5);
-    expect(negativeTestCases).toHaveLength(3);
+  it('has exactly 5 positive and 3 negative review cases for elastic [SUB]', () => {
+    const { positive, negative } = openai.review.test_cases;
+    expect(positive).toHaveLength(5);
+    expect(negative).toHaveLength(3);
     const nonblank = expect.stringMatching(/\S/);
-    for (const testCase of testCases) {
+    for (const testCase of positive) {
       expect(testCase).toEqual({
         description: nonblank,
-        userPrompt: nonblank,
-        toolsTriggered: nonblank,
-        expectedOutput: nonblank,
+        prompt: nonblank,
+        tools_triggered: nonblank,
+        expected_behavior: nonblank,
       });
     }
-    for (const testCase of negativeTestCases) {
+    for (const testCase of negative) {
       expect(testCase).toEqual({
         description: nonblank,
-        userPrompt: nonblank,
+        prompt: nonblank,
       });
     }
   });

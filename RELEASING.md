@@ -74,13 +74,12 @@ Needs an OpenAI platform account in Elastic's verified organization, with the ow
    no authentication, and complete domain verification. The portal shows a token that must be
    served as plain text at `https://www.elastic.co/.well-known/openai-apps-challenge` (or an
    eligible parent origin). Wait for the tool scan to finish.
-5. **Review details**: [review/mcp.json](review/mcp.json) stages the 5 positive and 3 negative
-   cases for the `elastic` server and the `OpenAI MCP` sample project. OpenAI's Plugin Creator
-   specifies per-server review extensions for multi-server submissions. Agent Plugins 1.0 rejects
-   these extensions, and Codex drops the server when they are present, so the release ZIP excludes
-   the staged manifest. Confirm how to import the cases before submission. Sign in with the
-   reviewer credentials and replay each case in a fresh chat. Write the release notes and add the
-   demo recording URL before submitting for review.
+5. **Review details**: [plugin.json](plugin.json) contains the 5 positive and 3 negative review
+   cases for the `elastic` server and the `OpenAI MCP` sample project. OpenAI imports plugin-level
+   cases only from packages that declare exactly one MCP server. This ZIP still declares two
+   servers, so resolve the review-case import before uploading it. Sign in with the reviewer
+   credentials and replay each case in a fresh chat. Write the release notes and add the demo
+   recording URL before submitting for review.
 6. Once approved, select **Publish plugin**.
 
 Notes:
