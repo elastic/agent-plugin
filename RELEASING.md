@@ -59,12 +59,13 @@ Needs an OpenAI platform account in Elastic's verified organization, with the ow
 **Apps Management Write**. See
 [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission).
 
-Confirm a submission format compatible with the Agent Plugins 1.0 manifest before merging this
-change for release or uploading its ZIP:
+**Release blocker.** Resolve the following OpenAI packaging requirements before releasing a
+two-server package for directory submission:
 
 - OpenAI allows one connected MCP server per plugin and only imports plugin-level review cases
   from packages with exactly one declared server. The current package declares both servers and
-  stores the `elastic` cases in `plugin.json`.
+  stores the `elastic` cases in `plugin.json`. The directory listing describes the connected
+  `elastic` server. Local installs expose both servers.
 - OpenAI requires explicit per-server OAuth metadata for public submissions, including an
   authorization URL, token URL, and supported client mode. Agent Plugins 1.0 does not allow
   per-server extensions in `mcp.json`. The portable package uses OAuth discovery at runtime.
@@ -88,10 +89,11 @@ Track the submission work in
    verification token to the MCP service team to serve as plain text at
    `https://mcp.elastic.co/.well-known/openai-apps-challenge`. Complete verification in the portal
    and wait for the tool scan.
-5. **Review details**: confirm that the portal imported all 5 positive and 3 negative cases
-   from [plugin.json](plugin.json) for `elastic`. Sign in with the reviewer credentials and replay
-   each case in a fresh chat against the fixture below. Write the release notes and add the demo
-   recording URL before submitting for review.
+5. **Review details**: use the submission format agreed in #267 to supply the 5 positive and 3
+   negative cases from [plugin.json](plugin.json) for `elastic). Verify that all eight appear in
+   the saved review details. Sign in with the reviewer credentials and replay each case in a fresh
+   chat against the fixture below. Write the release notes and add the demo recording URL before
+   submitting for review.
 6. Once approved, select **Publish plugin**.
 
 Notes:

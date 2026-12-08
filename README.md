@@ -124,7 +124,7 @@ npm run package     # dist/elastic-agent-plugin-<version>.zip (the OpenAI upload
 ```
 
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the
-real Codex CLI (pinned in CI) and asserts that every skill and exactly the two MCP servers are visible.
+real Codex CLI (pinned in CI). The test checks that Codex loads every skill and both MCP servers.
 `tests/package-invariants.test.ts` is grouped by who imposes the rule: the open format (including
 the flat skills layout) and OpenAI's
 [submission limits](https://developers.openai.com/plugins/deploy/submission#manifest-fields), which
