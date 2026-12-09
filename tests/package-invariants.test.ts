@@ -95,17 +95,13 @@ describe('Agent Plugins format (all clients)', () => {
     }
   });
 
-  it('ships exactly the Elastic Docs and Elastic MCP service servers: no Agent Builder MCP, credentials or headers', () => {
+  it('ships only the Elastic MCP service with URL-based OAuth discovery', () => {
     // The Elastic MCP service (mcp.elastic.co) is OAuth 2.1 protected. Clients
     // discover the authorization server from its 401 challenge, so the entry
     // carries a URL and nothing else: no client ID, secret, token or header.
     expect(readJson('mcp.json')).toEqual({
       $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
       mcpServers: {
-        'elastic-docs': {
-          type: 'streamable-http',
-          url: 'https://www.elastic.co/docs/_mcp/',
-        },
         elastic: {
           type: 'streamable-http',
           url: 'https://mcp.elastic.co/mcp',
@@ -203,6 +199,7 @@ describe('OpenAI plugin directory submission', () => {
   });
 
   it('has exactly 5 positive and 3 negative review cases for elastic [SUB]', () => {
+    // OpenAI imports plugin-level test_cases for packages with one MCP server.
     const { positive, negative } = openai.review.test_cases;
     expect(positive).toHaveLength(5);
     expect(negative).toHaveLength(3);

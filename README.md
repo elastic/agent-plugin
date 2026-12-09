@@ -5,8 +5,6 @@ Elastic's official agent plugin, packaged in the open
 
 - **Elastic agent skills** for Elasticsearch, Kibana, Elastic Observability, Elastic Security and
   Elastic Cloud, synced from [`elastic/agent-skills`](https://github.com/elastic/agent-skills).
-- **The Elastic Docs MCP server** (`https://www.elastic.co/docs/_mcp/`): public, read-only, no
-  authentication.
 - **The Elastic MCP service** (`https://mcp.elastic.co/mcp`): works with Elastic Cloud and the
   Serverless projects you can access. You sign in with OAuth, and it acts with your permissions.
 
@@ -69,8 +67,8 @@ checkout root contains `plugin.json` and `mcp.json` and is ready to use without 
 2. Restart the ChatGPT desktop app. In Work mode or Codex, open **Plugins** and select the
    **Personal** marketplace, or the display name from your existing marketplace.
 3. Open **Elastic** and select **Install**. The marketplace entry makes the plugin available to
-   install. Installing it enables the bundled MCP servers. Sign in to Elastic Cloud through
-   OAuth when prompted. Elastic Docs is public and requires no sign-in.
+   install. Installing it enables the Elastic MCP service. Sign in to Elastic Cloud through
+   OAuth when prompted.
 4. Start a new chat and ask, “Use the Elastic plugin to list accessible Elastic Cloud projects.”
    The Elastic `list_projects` tool returns the projects your signed-in account can access.
 
@@ -83,7 +81,7 @@ The repository root is the plugin root.
 
 ```
 plugin.json              # Agent Plugins 1.0.0 manifest + extensions["com.openai"]
-mcp.json                 # Elastic Docs MCP server and Elastic MCP service
+mcp.json                 # Elastic MCP service
 assets/                  # logo.png (1024x1024), elastic-glyph.svg (composer icon)
 skills/<name>/SKILL.md   # Synced from elastic/agent-skills; do not edit
 LICENSE, NOTICE.txt      # Ship with the package
@@ -124,7 +122,7 @@ npm run package     # dist/elastic-agent-plugin-<version>.zip (the OpenAI upload
 ```
 
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the
-real Codex CLI (pinned in CI). The test checks that Codex loads every skill and both MCP servers.
+real Codex CLI (pinned in CI). The test checks that Codex loads every skill and the Elastic MCP service.
 `tests/package-invariants.test.ts` is grouped by who imposes the rule: the open format (including
 the flat skills layout) and OpenAI's
 [submission limits](https://developers.openai.com/plugins/deploy/submission#manifest-fields), which
