@@ -30,7 +30,17 @@
  *    [SUB] https://developers.openai.com/plugins/deploy/submission#manifest-fields
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from '@jest/globals';
@@ -140,6 +150,51 @@ describe('Agent Plugins format (all clients)', () => {
 });
 
 describe('OpenAI plugin directory submission', () => {
+  it('adds only the required OAuth settings to the portal ZIP [SUB]', () => {
+    // https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
+    execFileSync('bash', [join(pluginDir, 'scripts/package-plugin.sh')]);
+    const archive = join(
+      pluginDir,
+      'dist',
+      `elastic-agent-plugin-${manifest.version}`,
+    );
+    const work = mkdtempSync(join(tmpdir(), 'elastic-package-test-'));
+    const standard = join(work, 'standard');
+    const portal = join(work, 'portal');
+    try {
+      execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
+      execFileSync('unzip', [
+        '-q',
+        `${archive}-openai-submission.zip`,
+        '-d',
+        portal,
+      ]);
+      const standardMcp = join(standard, 'mcp.json');
+      const portalMcp = join(portal, 'mcp.json');
+      const source = readFileSync(join(pluginDir, 'mcp.json'), 'utf8');
+      expect(readFileSync(standardMcp, 'utf8')).toBe(source);
+      const expected = JSON.parse(source);
+      expected.mcpServers.elastic.extensions = {
+        'com.openai': {
+          auth: {
+            type: 'oauth',
+            authorizationUrl:
+              'https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize',
+            tokenUrl:
+              'https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token',
+            client: { mode: 'cimd' },
+          },
+        },
+      };
+      expect(JSON.parse(readFileSync(portalMcp, 'utf8'))).toEqual(expected);
+      // With the one intentional difference removed, both trees must match byte for byte.
+      copyFileSync(standardMcp, portalMcp);
+      execFileSync('diff', ['-qr', standard, portal]);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('listing text is within submission limits [SUB]', () => {
     expect(ui.displayName.length).toBeLessThanOrEqual(30);
     expect(ui.shortDescription.length).toBeLessThanOrEqual(30);

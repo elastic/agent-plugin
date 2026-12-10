@@ -18,8 +18,8 @@ This is the open-format counterpart of
 directory.
 
 - **ChatGPT and Codex** are the first target, through the
-  [OpenAI plugin directory](https://developers.openai.com/codex/plugins). The package is built and
-  tested for that submission: CI installs the release ZIP with the real Codex CLI. Codex CLI needs
+  [OpenAI plugin directory](https://developers.openai.com/codex/plugins). CI installs the
+  standard ZIP with the real Codex CLI. Codex CLI needs
   **0.147.0 or later**; older versions load the skills but silently drop the MCP server. Skills are
   namespaced as `elastic:<skill>`, for example `elastic:elasticsearch-esql`.
 - **Other Agent Plugins clients** (Antigravity, Copilot CLI, Kiro, VS Code) read the same format,
@@ -118,7 +118,7 @@ npm install
 npm test            # Jest: package invariants and license headers
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # install into a throwaway CODEX_HOME with the real Codex loader
-npm run package     # dist/elastic-agent-plugin-<version>.zip (the OpenAI upload)
+npm run package     # build the standard and OpenAI portal ZIPs in dist/
 ```
 
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the

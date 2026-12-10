@@ -16,10 +16,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Zip the plugin package (plugin.json at the zip root) into
-# dist/elastic-agent-plugin-<version>.zip: the file attached to GitHub
-# Releases and uploaded to the OpenAI plugin directory. Only PLUGIN_FILES
-# ship; repo tooling stays out.
+# Build the standard Agent Plugins ZIP and the OpenAI portal submission ZIP.
 
 set -euo pipefail
 
@@ -28,11 +25,25 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PLUGIN_FILES=(plugin.json mcp.json assets skills LICENSE NOTICE.txt)
 
 version=$(jq -r '.version' "$ROOT/plugin.json")
-out="$ROOT/dist/elastic-agent-plugin-${version}.zip"
+package="elastic-agent-plugin-${version}"
 mkdir -p "$ROOT/dist"
-rm -f "$out"
+work=$(mktemp -d "$ROOT/dist/.package.XXXXXX")
+trap 'rm -rf "$work"' EXIT
 
 # -X: no extra file attributes; sorted file list for a stable archive.
-(cd "$ROOT" && find "${PLUGIN_FILES[@]}" -type f ! -name '.DS_Store' | LC_ALL=C sort | zip -q -X "$out" -@)
+(cd "$ROOT" && find "${PLUGIN_FILES[@]}" -type f ! -name '.DS_Store' | LC_ALL=C sort | zip -q -X "$work/$package.zip" -@)
 
-echo "Packaged $(unzip -Z1 "$out" | wc -l | tr -d ' ') files into ${out#"$ROOT"/}"
+# The portal requires explicit OAuth endpoints even when the server supports discovery.
+# https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
+jq '.mcpServers.elastic.extensions["com.openai"].auth = {
+  type: "oauth",
+  authorizationUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
+  tokenUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token",
+  client: {mode: "cimd"}
+}' "$ROOT/mcp.json" > "$work/mcp.json"
+touch -r "$ROOT/mcp.json" "$work/mcp.json"
+cd "$work"
+cp "$package.zip" "$package-openai-submission.zip"
+zip -q -X "$package-openai-submission.zip" mcp.json
+mv "$package.zip" "$package-openai-submission.zip" "$ROOT/dist/"
+echo "Built dist/$package.zip and dist/$package-openai-submission.zip"

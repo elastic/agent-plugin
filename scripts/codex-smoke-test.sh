@@ -16,8 +16,7 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Build the plugin ZIP (the file uploaded to the OpenAI plugin directory),
-# install it into a throwaway CODEX_HOME, and assert that the real Codex loader
+# Install the standard plugin ZIP into a throwaway CODEX_HOME and assert that the real Codex loader
 # sees exactly what we ship:
 #   - every skills/*/SKILL.md, namespaced as <plugin>:<name>
 #   - exactly the elastic MCP server

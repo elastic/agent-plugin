@@ -11,7 +11,7 @@ main ──●──●──●───────────────●
               \             /
    release PR  ●  bump +   /
    (Release)    \ changelog
-stable ──────────●──────── tag v{version} + GitHub Release ZIP
+stable ──────────●──────── tag v{version} + GitHub Release
 ```
 
 ## How to release
@@ -24,13 +24,14 @@ stable ──────────●──────── tag v{version} 
 4. Review the release PR and merge it with a **merge commit** (not a squash), so `stable` and
    `main` keep a shared history.
 5. On merge, **Tag Release** re-runs lint, tests, packaging and the Codex smoke test, then creates
-   tag `v{version}` and a GitHub Release carrying `elastic-agent-plugin-{version}.zip`.
+   tag `v{version}` and attaches both ZIPs to the GitHub Release.
 6. **Backport Release to Main** opens a PR from `stable` into `main`. Merge it with a merge commit
    too; until it lands, `main` still shows the previous version.
 
-Merging to `main` never releases anything. A release exists in two forms, the `stable` branch and
-the GitHub Release ZIP; install instructions for any client must point at one of those, never at
-`main`. Publishing to the OpenAI plugin directory is a separate manual step.
+For client installs, use the `stable` branch or `elastic-agent-plugin-{version}.zip`.
+The `elastic-agent-plugin-{version}-openai-submission.zip` is for manual upload to the OpenAI
+portal only. It adds the portal's required OAuth settings to `mcp.json`. To build both ZIPs
+locally, run `npm run package`.
 
 ## Versioning
 

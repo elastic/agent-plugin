@@ -3,17 +3,7 @@
   "mcpServers": {
     "elastic": {
       "type": "streamable-http",
-      "url": "https://mcp.elastic.co/mcp",
-      "extensions": {
-        "com.openai": {
-          "auth": {
-            "type": "oauth",
-            "authorizationUrl": "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
-            "tokenUrl": "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token",
-            "client": { "mode": "cimd" }
-          }
-        }
-      }
+      "url": "https://mcp.elastic.co/mcp"
     }
   }
 }

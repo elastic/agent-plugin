@@ -169,5 +169,5 @@ jobs:
             --base stable \
             --head "$branch" \
             --title "release: v${INPUT_VERSION}" \
-            --body "Automated release PR for v${INPUT_VERSION}. Merge with a merge commit, not a squash. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-agent-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
+            --body "Automated release PR for v${INPUT_VERSION}. Merge with a merge commit, not a squash. Merging tags v${INPUT_VERSION} and publishes both plugin ZIPs on the GitHub Release (see RELEASING.md)." \
             --label "skip-changelog"
