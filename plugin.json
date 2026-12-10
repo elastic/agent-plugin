@@ -2,7 +2,7 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "elastic",
   "version": "0.0.1",
-  "description": "Elastic's Agent Plugin - skills for building with the Elastic stack.",
+  "description": "Skills for building with the Elastic Stack and an MCP connection to Elastic Cloud Serverless projects.",
   "author": {
     "name": "Elastic",
     "url": "https://www.elastic.co"

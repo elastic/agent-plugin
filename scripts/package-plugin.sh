@@ -26,8 +26,10 @@ PLUGIN_FILES=(plugin.json mcp.json assets skills LICENSE NOTICE.txt)
 
 version=$(jq -r '.version' "$ROOT/plugin.json")
 package="elastic-agent-plugin-${version}"
-mkdir -p "$ROOT/dist"
-work=$(mktemp -d "$ROOT/dist/.package.XXXXXX")
+output_dir=${1:-"$ROOT/dist"}
+mkdir -p "$output_dir"
+output_dir=$(cd "$output_dir" && pwd)
+work=$(mktemp -d "$output_dir/.package.XXXXXX")
 trap 'rm -rf "$work"' EXIT
 
 # -X: no extra file attributes; sorted file list for a stable archive.
@@ -35,6 +37,8 @@ trap 'rm -rf "$work"' EXIT
 
 # The portal requires explicit OAuth endpoints even when the server supports discovery.
 # https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
+# Issuer advertised by https://mcp.elastic.co/.well-known/oauth-protected-resource/mcp
+# https://oauth.iam.us-east-1.aws.svc.elastic.cloud/.well-known/oauth-authorization-server/oauth2
 jq '.mcpServers.elastic.extensions["com.openai"].auth = {
   type: "oauth",
   authorizationUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
@@ -45,5 +49,5 @@ touch -r "$ROOT/mcp.json" "$work/mcp.json"
 cd "$work"
 cp "$package.zip" "$package-openai-submission.zip"
 zip -q -X "$package-openai-submission.zip" mcp.json
-mv "$package.zip" "$package-openai-submission.zip" "$ROOT/dist/"
-echo "Built dist/$package.zip and dist/$package-openai-submission.zip"
+mv "$package.zip" "$package-openai-submission.zip" "$output_dir/"
+echo "Built $package.zip and $package-openai-submission.zip in $output_dir"

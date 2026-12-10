@@ -5,8 +5,8 @@ Elastic's official agent plugin, packaged in the open
 
 - **Elastic agent skills** for Elasticsearch, Kibana, Elastic Observability, Elastic Security and
   Elastic Cloud, synced from [`elastic/agent-skills`](https://github.com/elastic/agent-skills).
-- **The Elastic MCP service** (`https://mcp.elastic.co/mcp`): works with Elastic Cloud and the
-  Serverless projects you can access. You sign in with OAuth, and it acts with your permissions.
+- **The Elastic MCP service** (`https://mcp.elastic.co/mcp`) connects to your Elastic Cloud
+  Serverless projects. You sign in with OAuth, and it acts with your permissions.
 
 This is the open-format counterpart of
 [`elastic/claude-plugin`](https://github.com/elastic/claude-plugin) and
@@ -32,7 +32,7 @@ This repo is not a marketplace.
 
 ## Test locally in ChatGPT desktop
 
-Use a personal marketplace to install Elastic from a local checkout of this repository. The
+To test a change before release, install your checkout through a personal marketplace. The
 checkout root contains `plugin.json` and `mcp.json` and is ready to use without a build step.
 
 1. Create `~/.agents/plugins/marketplace.json` with this configuration. If you already have a
@@ -69,7 +69,7 @@ checkout root contains `plugin.json` and `mcp.json` and is ready to use without 
 3. Open **Elastic** and select **Install**. The marketplace entry makes the plugin available to
    install. Installing it enables the Elastic MCP service. Sign in to Elastic Cloud through
    OAuth when prompted.
-4. Start a new chat and ask, “Use the Elastic plugin to list accessible Elastic Cloud projects.”
+4. Start a new chat and ask, “Use the Elastic plugin to list accessible Elastic Cloud Serverless projects.”
    The Elastic `list_projects` tool returns the projects your signed-in account can access.
 
 For more about marketplace configuration, see
@@ -111,7 +111,8 @@ dashboard imports them from the uploaded ZIP. Other clients ignore the extension
 
 ## Development
 
-Requires Node.js 24+ and `jq`. The Codex smoke test also needs the `codex` CLI (≥ 0.147).
+Local development requires Node.js 24+, `jq`, `zip`, `unzip`, and `diff`.
+The Codex smoke test also needs the `codex` CLI (≥ 0.147).
 
 ```sh
 npm install

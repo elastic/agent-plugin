@@ -152,16 +152,15 @@ describe('Agent Plugins format (all clients)', () => {
 describe('OpenAI plugin directory submission', () => {
   it('adds only the required OAuth settings to the portal ZIP [SUB]', () => {
     // https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
-    execFileSync('bash', [join(pluginDir, 'scripts/package-plugin.sh')]);
-    const archive = join(
-      pluginDir,
-      'dist',
-      `elastic-agent-plugin-${manifest.version}`,
-    );
     const work = mkdtempSync(join(tmpdir(), 'elastic-package-test-'));
+    const archive = join(work, `elastic-agent-plugin-${manifest.version}`);
     const standard = join(work, 'standard');
     const portal = join(work, 'portal');
     try {
+      execFileSync('bash', [
+        join(pluginDir, 'scripts/package-plugin.sh'),
+        work,
+      ]);
       execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
       execFileSync('unzip', [
         '-q',

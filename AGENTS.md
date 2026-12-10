@@ -45,7 +45,7 @@ See [README.md](./README.md) for the full picture.
 
 ## Commands
 
-Requires Node.js 24+ and `jq`; the smoke test also needs the `codex` CLI ≥ 0.147.
+Requires Node.js 24+, `jq`, `zip`, `unzip`, and `diff`. The smoke test also needs the `codex` CLI ≥ 0.147.
 
 ```sh
 npm install

@@ -27,6 +27,7 @@
 # prompt-input`) and never calls a model.
 
 set -euo pipefail
+# Use the same collation for sort and comm when comparing skill names.
 export LC_ALL=C
 
 codex() { command "${CODEX:-codex}" "$@"; }
