@@ -5,8 +5,8 @@ Elastic's official agent plugin, packaged in the open
 
 - **Elastic agent skills** for Elasticsearch, Kibana, Elastic Observability, Elastic Security and
   Elastic Cloud, synced from [`elastic/agent-skills`](https://github.com/elastic/agent-skills).
-- **The Elastic Docs MCP server** (`https://www.elastic.co/docs/_mcp/`): public, read-only, no
-  authentication.
+- **The Elastic MCP service** (`https://mcp.elastic.co/mcp`) connects to your Elastic Cloud
+  Serverless projects. You sign in with OAuth, and it acts with your permissions.
 
 This is the open-format counterpart of
 [`elastic/claude-plugin`](https://github.com/elastic/claude-plugin) and
@@ -18,8 +18,8 @@ This is the open-format counterpart of
 directory.
 
 - **ChatGPT and Codex** are the first target, through the
-  [OpenAI plugin directory](https://developers.openai.com/codex/plugins). The package is built and
-  tested for that submission: CI installs the release ZIP with the real Codex CLI. Codex CLI needs
+  [OpenAI plugin directory](https://developers.openai.com/codex/plugins). CI installs the
+  standard ZIP with the real Codex CLI. Codex CLI needs
   **0.147.0 or later**; older versions load the skills but silently drop the MCP server. Skills are
   namespaced as `elastic:<skill>`, for example `elastic:elasticsearch-esql`.
 - **Other Agent Plugins clients** (Antigravity, Copilot CLI, Kiro, VS Code) read the same format,
@@ -30,13 +30,58 @@ For Claude Code, use the [`elastic/agent-skills`](https://github.com/elastic/age
 marketplace; for Cursor, [`elastic/cursor-plugins`](https://github.com/elastic/cursor-plugins).
 This repo is not a marketplace.
 
+## Test locally in ChatGPT desktop
+
+To test a change before release, install your checkout through a personal marketplace. The
+checkout root contains `plugin.json` and `mcp.json` and is ready to use without a build step.
+
+1. Create `~/.agents/plugins/marketplace.json` with this configuration. If you already have a
+   personal marketplace, add the Elastic entry to its `plugins` array.
+
+   ```json
+   {
+     "name": "personal",
+     "interface": {
+       "displayName": "Personal"
+     },
+     "plugins": [
+       {
+         "name": "elastic",
+         "source": {
+           "source": "local",
+           "path": "./path/to/agent-plugin"
+         },
+         "policy": {
+           "installation": "AVAILABLE",
+           "authentication": "ON_INSTALL"
+         },
+         "category": "Developer Tools"
+       }
+     ]
+   }
+   ```
+
+   Set `source.path` to your checkout's path relative to your home directory. Keep the `./`
+   prefix.
+
+2. Restart the ChatGPT desktop app. In Work mode or Codex, open **Plugins** and select the
+   **Personal** marketplace, or the display name from your existing marketplace.
+3. Open **Elastic** and select **Install**. The marketplace entry makes the plugin available to
+   install. Installing it enables the Elastic MCP service. Sign in to Elastic Cloud through
+   OAuth when prompted.
+4. Start a new chat and ask, “Use the Elastic plugin to list accessible Elastic Cloud Serverless projects.”
+   The Elastic `list_projects` tool returns the projects your signed-in account can access.
+
+For more about marketplace configuration, see
+[OpenAI's local plugin setup guide](https://developers.openai.com/plugins/build/plugins#install-a-local-plugin-manually).
+
 ## Structure
 
 The repository root is the plugin root.
 
 ```
 plugin.json              # Agent Plugins 1.0.0 manifest + extensions["com.openai"]
-mcp.json                 # Elastic Docs MCP server
+mcp.json                 # Elastic MCP service
 assets/                  # logo.png (1024x1024), elastic-glyph.svg (composer icon)
 skills/<name>/SKILL.md   # Synced from elastic/agent-skills; do not edit
 LICENSE, NOTICE.txt      # Ship with the package
@@ -66,18 +111,19 @@ dashboard imports them from the uploaded ZIP. Other clients ignore the extension
 
 ## Development
 
-Requires Node.js 24+ and `jq`. The Codex smoke test also needs the `codex` CLI (≥ 0.147).
+Local development requires Node.js 24+, `jq`, `zip`, `unzip`, and `diff`.
+The Codex smoke test also needs the `codex` CLI (≥ 0.147).
 
 ```sh
 npm install
 npm test            # Jest: package invariants and license headers
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # install into a throwaway CODEX_HOME with the real Codex loader
-npm run package     # dist/elastic-agent-plugin-<version>.zip (the OpenAI upload)
+npm run package     # build the standard and OpenAI portal ZIPs in dist/
 ```
 
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the
-real Codex CLI (pinned in CI) and asserts that every skill and exactly one MCP server are visible.
+real Codex CLI (pinned in CI). The test checks that Codex loads every skill and the Elastic MCP service.
 `tests/package-invariants.test.ts` is grouped by who imposes the rule: the open format (including
 the flat skills layout) and OpenAI's
 [submission limits](https://developers.openai.com/plugins/deploy/submission#manifest-fields), which

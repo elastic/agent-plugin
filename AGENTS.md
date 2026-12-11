@@ -4,10 +4,11 @@ Guidance for AI coding agents working in this repository. `CLAUDE.md` is a symli
 
 ## What this repo is
 
-Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills plus the Elastic Docs MCP
-server, packaged in the open Agent Plugins 1.0 format. The repository root is the plugin root.
+Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills and the Elastic MCP service
+(`mcp.elastic.co`), packaged in the open Agent Plugins 1.0 format. The repository root is the
+plugin root.
 Nothing is published yet. The first target is ChatGPT and Codex, through the OpenAI plugin
-directory, where the release ZIP is uploaded. Other Agent Plugins clients (Antigravity, Copilot CLI,
+directory, where the OpenAI submission ZIP is uploaded. Other Agent Plugins clients (Antigravity, Copilot CLI,
 Kiro, VS Code) read the same format but are not validated; don't document an install path for one
 until it is, and never point one at `main` (releases are the `stable` branch and the release ZIP).
 See [README.md](./README.md) for the full picture.
@@ -18,15 +19,18 @@ See [README.md](./README.md) for the full picture.
   from `elastic/agent-skills`, and the next sync overwrites local edits. Fix skills upstream. There
   is no build step; the committed tree is the shipped tree.
 - **Do not bump `version` in `plugin.json` by hand.** The Release workflow owns it.
-- **Only the Elastic Docs MCP server ships.** Never add the Agent Builder MCP server, auth, headers,
-  apps (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to exactly that one
-  server and reject `.app.json` and hooks files at the root; apps and hooks block directory
-  submission.
+- **Exactly one MCP server ships:** the Elastic MCP service
+  (`elastic`, `https://mcp.elastic.co/mcp`, OAuth 2.1).
+  Clients discover the OAuth authorization server from the service's 401 challenge, so its entry is
+  a URL only. Never add the Agent Builder MCP server, credentials, client IDs, headers, apps
+  (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to that server
+  and reject `.app.json` and hooks files at the root; apps and hooks block directory submission.
 - **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`,
   `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
   is repo tooling and must not be needed at runtime.
 - **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`).
-  Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`.
+  Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. Packaging adds the
+  portal's OAuth extension to `mcp.json` only in the OpenAI submission ZIP.
 - **This repo is not a marketplace.** The plugin ships through the OpenAI plugin directory (ZIP
   upload) and as a plain Agent Plugins repo; Claude Code installs go through `elastic/agent-skills`.
 - **Never run `codex plugin add` or `codex plugin marketplace add` against the real `~/.codex`.**
@@ -37,20 +41,19 @@ See [README.md](./README.md) for the full picture.
 - **Validate the package, not the repo.** `agy plugin validate .` warns that the root `AGENTS.md`
   is "never loaded" because Antigravity reads rules only from `rules/`. This file is guidance for
   coding agents, not a plugin rule, so don't move it. `agy plugin validate` has no ignore option;
-  validate the packaged ZIP instead, which contains only the plugin files:
-  `npm run package && agy plugin validate dist/elastic-agent-plugin-*.zip`.
+  validate the standard ZIP with the command below.
 
 ## Commands
 
-Requires Node.js 24+ and `jq`; the smoke test also needs the `codex` CLI ≥ 0.147.
+Requires Node.js 24+, `jq`, `zip`, `unzip`, and `diff`. The smoke test also needs the `codex` CLI ≥ 0.147.
 
 ```sh
 npm install
 npm test            # Jest
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # real Codex loader in a throwaway CODEX_HOME (CODEX=/path/to/codex to override)
-npm run package     # dist/elastic-agent-plugin-<version>.zip
-agy plugin validate dist/elastic-agent-plugin-*.zip  # Antigravity loader check (optional)
+npm run package     # standard and OpenAI portal ZIPs in dist/
+agy plugin validate "dist/elastic-agent-plugin-$(jq -r .version plugin.json).zip"  # optional
 ```
 
 ## Code style
@@ -89,7 +92,7 @@ Assisted-by: Claude Code <noreply@anthropic.com>
 - `release.yml`: manual. Branches from `main`, bumps the version, stamps the changelog, and opens a
   release PR into `stable`.
 - `release-tag.yml`: when the plugin version changes on `stable`, re-runs all checks, tags
-  `v{version}`, and creates a GitHub Release with `elastic-agent-plugin-{version}.zip`.
+  `v{version}`, and attaches both ZIPs to the GitHub Release.
 - `release-backport.yml`: after a release lands on `stable`, opens a PR merging it back into `main`.
 
 Submitting the ZIP to the OpenAI plugin directory is a manual step; see
