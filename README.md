@@ -31,6 +31,9 @@ This repo is not a marketplace.
 You don't need this repository to use the plugin. Install it from the OpenAI plugin directory and
 sign in to Elastic Cloud when prompted.
 
+To confirm either install works, start a new chat and ask, “Use the Elastic plugin to list
+accessible Elastic Cloud Serverless projects.”
+
 ### ChatGPT
 
 1. In Work mode, open **Plugins** and search for **Elastic**.
@@ -45,9 +48,6 @@ sign in to Elastic Cloud when prompted.
 3. Install it, then sign in to Elastic Cloud through OAuth when prompted.
 
 Codex CLI needs **0.147.0 or later**.
-
-To confirm it works, start a new chat and ask, “Use the Elastic plugin to list accessible Elastic
-Cloud Serverless projects.”
 
 ## Test locally in ChatGPT desktop
 
