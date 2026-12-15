@@ -33,6 +33,13 @@ The `elastic-agent-plugin-{version}-openai-submission.zip` is for manual upload 
 portal only. It adds the portal's required OAuth settings to `mcp.json`. To build both ZIPs
 locally, run `npm run package`.
 
+## Publishing is not releasing
+
+Releasing produces a tag on `stable` and a GitHub Release. Publishing is a separate manual step:
+uploading the OpenAI submission ZIP to the OpenAI plugin directory and publishing it there once
+approved. Neither implies the other, and what is live in the directory may not correspond to any
+release. Not every release needs a submission; batching is fine.
+
 ## Versioning
 
 [Semver](https://semver.org/).

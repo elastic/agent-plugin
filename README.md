@@ -14,21 +14,40 @@ This is the open-format counterpart of
 
 ## Status
 
-**Not published yet.** Nothing has been released, and the plugin has not been submitted to any
-directory.
+**Published** in the [OpenAI plugin directory](https://developers.openai.com/codex/plugins) for
+ChatGPT and Codex. Skills are namespaced as `elastic:<skill>`, for example
+`elastic:elasticsearch-esql`. In the Codex CLI, run `/skills` or type `$` to mention one.
 
-- **ChatGPT and Codex** are the first target, through the
-  [OpenAI plugin directory](https://developers.openai.com/codex/plugins). CI installs the
-  standard ZIP with the real Codex CLI. Codex CLI needs
-  **0.147.0 or later**; older versions load the skills but silently drop the MCP server. Skills are
-  namespaced as `elastic:<skill>`, for example `elastic:elasticsearch-esql`.
-- **Other Agent Plugins clients** (Antigravity, Copilot CLI, Kiro, VS Code) read the same format,
-  but installing this plugin in them has not been validated. Install instructions will be added
-  here per client as each one is.
+**Other Agent Plugins clients** (Antigravity, Copilot CLI, Kiro, VS Code) read the same format,
+but installing this plugin in them has not been validated. Install instructions will be added
+here per client as each one is.
 
 For Claude Code, use the [`elastic/agent-skills`](https://github.com/elastic/agent-skills)
 marketplace; for Cursor, [`elastic/cursor-plugins`](https://github.com/elastic/cursor-plugins).
 This repo is not a marketplace.
+
+## Install
+
+You don't need this repository to use the plugin. Install it from the OpenAI plugin directory and
+sign in to Elastic Cloud when prompted.
+
+### ChatGPT
+
+1. In Work mode, open **Plugins** and search for **Elastic**.
+2. Select **Install**. This enables the Elastic MCP service.
+3. Sign in to Elastic Cloud through OAuth when prompted. The service acts with your account's
+   permissions.
+
+### Codex
+
+1. Run `/plugins`.
+2. Navigate to **OpenAI Curated** and search for **Elastic**.
+3. Install it, then sign in to Elastic Cloud through OAuth when prompted.
+
+Codex CLI needs **0.147.0 or later**.
+
+To confirm it works, start a new chat and ask, “Use the Elastic plugin to list accessible Elastic
+Cloud Serverless projects.”
 
 ## Test locally in ChatGPT desktop
 
