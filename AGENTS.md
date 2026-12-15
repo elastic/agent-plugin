@@ -8,9 +8,8 @@ Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills and the El
 (`mcp.elastic.co`), packaged in the open Agent Plugins 1.0 format. The repository root is the
 plugin root.
 Published in the OpenAI plugin directory for ChatGPT and Codex, where the OpenAI submission ZIP is
-uploaded. Published and released are independent: publishing is a manual upload to the directory,
-releasing is the `stable` branch and its tag, and what is live in the directory may not match any
-release. Other Agent Plugins clients (Antigravity, Copilot CLI,
+uploaded. Publishing and releasing are independent, and what is live in the directory may not
+match any release. Other Agent Plugins clients (Antigravity, Copilot CLI,
 Kiro, VS Code) read the same format but are not validated; don't document an install path for one
 until it is, and never point one at `main` (releases are the `stable` branch and the release ZIP).
 See [README.md](./README.md) for the full picture.
