@@ -16,13 +16,8 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Build the standard Agent Plugins ZIP, plus one ZIP per marketplace target.
-#
-# Usage: package-plugin.sh [--target openai|antigravity]... [output_dir]
-#
-#   (always)     elastic-agent-plugin-<version>.zip                    client installs
-#   openai       elastic-agent-plugin-<version>-openai-submission.zip  OpenAI portal upload
-#   antigravity  elastic-agent-plugin-<version>-antigravity.zip        Antigravity
+# Build the standard Agent Plugins ZIP, plus a ZIP for each marketplace given with
+# --target (openai, antigravity). Usage: package-plugin.sh [--target <name>]... [output_dir]
 
 set -euo pipefail
 
@@ -35,11 +30,8 @@ output_dir="$ROOT/dist"
 while [ $# -gt 0 ]; do
   case "$1" in
     --target)
-      case "${2:-}" in
-        openai | antigravity) targets+=("$2") ;;
-        *) echo "Unknown target '${2:-}'; expected openai or antigravity." >&2 && exit 2 ;;
-      esac
-      shift 2
+      targets+=("${2:-}")
+      shift 2 || shift
       ;;
     *)
       output_dir=$1
@@ -57,38 +49,36 @@ trap 'rm -rf "$work"' EXIT
 
 # -X: no extra file attributes; sorted file list for a stable archive.
 (cd "$ROOT" && find "${PLUGIN_FILES[@]}" -type f ! -name '.DS_Store' | LC_ALL=C sort | zip -q -X "$work/$package.zip" -@)
-built=("$package.zip")
-
-package_openai() {
-  # The portal requires explicit OAuth endpoints even when the server supports discovery.
-  # https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
-  # Issuer advertised by https://mcp.elastic.co/.well-known/oauth-protected-resource/mcp
-  # https://oauth.iam.us-east-1.aws.svc.elastic.cloud/.well-known/oauth-authorization-server/oauth2
-  mkdir "$work/openai"
-  jq '.mcpServers.elastic.extensions["com.openai"].auth = {
-    type: "oauth",
-    authorizationUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
-    tokenUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token",
-    client: {mode: "cimd"}
-  }' "$ROOT/mcp.json" > "$work/openai/mcp.json"
-  touch -r "$ROOT/mcp.json" "$work/openai/mcp.json"
-  cp "$work/$package.zip" "$work/$package-openai-submission.zip"
-  (cd "$work/openai" && zip -q -X "$work/$package-openai-submission.zip" mcp.json)
-  built+=("$package-openai-submission.zip")
-}
-
-package_antigravity() {
-  # Antigravity reads displayName, logo and suggestedPrompts from this manifest.
-  cp "$work/$package.zip" "$work/$package-antigravity.zip"
-  (cd "$ROOT" && zip -q -X "$work/$package-antigravity.zip" .antigravity-plugin/plugin.json)
-  built+=("$package-antigravity.zip")
-}
 
 for target in ${targets[@]+"${targets[@]}"}; do
-  "package_$target"
+  case "$target" in
+    openai)
+      # The portal requires explicit OAuth endpoints even when the server supports discovery.
+      # https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
+      # Issuer advertised by https://mcp.elastic.co/.well-known/oauth-protected-resource/mcp
+      # https://oauth.iam.us-east-1.aws.svc.elastic.cloud/.well-known/oauth-authorization-server/oauth2
+      jq '.mcpServers.elastic.extensions["com.openai"].auth = {
+        type: "oauth",
+        authorizationUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
+        tokenUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token",
+        client: {mode: "cimd"}
+      }' "$ROOT/mcp.json" > "$work/mcp.json"
+      touch -r "$ROOT/mcp.json" "$work/mcp.json"
+      cp "$work/$package.zip" "$work/$package-openai-submission.zip"
+      (cd "$work" && zip -q -X "$package-openai-submission.zip" mcp.json)
+      ;;
+    antigravity)
+      # Antigravity reads displayName, logo and suggestedPrompts from its own manifest.
+      cp "$work/$package.zip" "$work/$package-antigravity.zip"
+      (cd "$ROOT" && zip -q -X "$work/$package-antigravity.zip" .antigravity-plugin/plugin.json)
+      ;;
+    *)
+      echo "Unknown target '$target'; expected openai or antigravity." >&2
+      exit 2
+      ;;
+  esac
 done
 
-for zip in "${built[@]}"; do
-  mv "$work/$zip" "$output_dir/"
-done
-echo "Built ${built[*]} in $output_dir"
+rm -f "$work/mcp.json"
+mv "$work"/*.zip "$output_dir/"
+echo "Built $(cd "$output_dir" && ls "$package"*.zip | tr '\n' ' ')in $output_dir"

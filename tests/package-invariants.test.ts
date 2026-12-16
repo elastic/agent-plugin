@@ -173,14 +173,9 @@ describe('Agent Plugins format (all clients)', () => {
       execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
       execFileSync('unzip', ['-q', `${archive}-antigravity.zip`, '-d', agy]);
       expect(existsSync(join(standard, '.antigravity-plugin'))).toBe(false);
-      const agyManifest = join(agy, '.antigravity-plugin/plugin.json');
-      expect(readFileSync(agyManifest, 'utf8')).toBe(
-        readFileSync(
-          join(pluginDir, '.antigravity-plugin/plugin.json'),
-          'utf8',
-        ),
-      );
-      rmSync(join(agy, '.antigravity-plugin'), { recursive: true });
+      const dir = '.antigravity-plugin';
+      execFileSync('diff', ['-r', join(pluginDir, dir), join(agy, dir)]);
+      rmSync(join(agy, dir), { recursive: true });
       execFileSync('diff', ['-qr', standard, agy]);
     } finally {
       rmSync(work, { recursive: true, force: true });

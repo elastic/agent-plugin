@@ -31,9 +31,8 @@ stable ──────────●──────── tag v{version} 
 For client installs, use the `stable` branch or `elastic-agent-plugin-{version}.zip`.
 The `elastic-agent-plugin-{version}-openai-submission.zip` is for manual upload to the OpenAI
 portal only. It adds the portal's required OAuth settings to `mcp.json`. The
-`elastic-agent-plugin-{version}-antigravity.zip` adds `.antigravity-plugin/plugin.json`, which gives
-Antigravity its display name, logo and starter prompts. To build all ZIPs locally, run
-`npm run package`; `scripts/package-plugin.sh --target <name>` builds one marketplace's ZIP.
+`elastic-agent-plugin-{version}-antigravity.zip` is for Antigravity and adds its manifest. To build
+all ZIPs locally, run `npm run package`.
 
 ## Publishing is not releasing
 

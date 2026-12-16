@@ -28,14 +28,13 @@ See [README.md](./README.md) for the full picture.
   and reject `.app.json` and hooks files at the root; apps and hooks block directory submission.
 - **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`,
   `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
-  is repo tooling and must not be needed at runtime. Marketplace-specific changes are applied only in
-  that marketplace's ZIP (`--target` in `scripts/package-plugin.sh`).
-- **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`), with one
-  exception: `.antigravity-plugin/plugin.json` carries the top-level `displayName`, `logo` and
-  `suggestedPrompts` that Antigravity reads and the Agent Plugins schema forbids in `plugin.json`.
-  It takes precedence over `plugin.json`, so it mirrors it (incl. `version`, bumped by the Release
-  workflow) and keeps the `$schema`. Only the Antigravity ZIP (`--target antigravity`) includes it.
-  Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. Packaging adds the
+  is repo tooling and must not be needed at runtime. Marketplace-specific changes go only into that
+  marketplace's ZIP (`--target` in `scripts/package-plugin.sh`).
+- **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`), except
+  `.antigravity-plugin/plugin.json`: Antigravity reads `displayName`, `logo` and `suggestedPrompts`
+  only at the top level, which the Agent Plugins schema forbids in `plugin.json`. It takes precedence
+  over `plugin.json`, so it mirrors it, including `version` and `$schema`. Only the Antigravity ZIP
+  includes it. Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. Packaging adds the
   portal's OAuth extension to `mcp.json` only in the OpenAI submission ZIP.
 - **This repo is not a marketplace.** The plugin ships through the OpenAI plugin directory (ZIP
   upload) and as a plain Agent Plugins repo; Claude Code installs go through `elastic/agent-skills`.
