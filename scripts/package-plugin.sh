@@ -50,29 +50,33 @@ trap 'rm -rf "$work"' EXIT
 # -X: no extra file attributes; sorted file list for a stable archive.
 (cd "$ROOT" && find "${PLUGIN_FILES[@]}" -type f ! -name '.DS_Store' | LC_ALL=C sort | zip -q -X "$work/$package.zip" -@)
 
+package_openai() {
+  # The portal needs explicit OAuth endpoints, so ship the standard ZIP with a modified mcp.json copy.
+  # https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
+  # Issuer advertised by https://mcp.elastic.co/.well-known/oauth-protected-resource/mcp
+  # https://oauth.iam.us-east-1.aws.svc.elastic.cloud/.well-known/oauth-authorization-server/oauth2
+  jq '.mcpServers.elastic.extensions["com.openai"].auth = {
+    type: "oauth",
+    authorizationUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
+    tokenUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token",
+    client: {mod: "cimd"}
+  }' "$ROOT/mcp.json" > "$work/mcp.json"
+  touch -r "$ROOT/mcp.json" "$work/mcp.json"
+  cp "$work/$package.zip" "$work/$package-openai-submission.zip"
+  (cd "$work" && zip -q -X "$package-openai-submission.zip" mcp.json)
+}
+
+package_antigravity() {
+  # Enhance the standard ZIP with the Antigravity manifest file
+  # because Antigravity can only read logo from their native plugin.json.
+  cp "$work/$package.zip" "$work/$package-antigravity.zip"
+  (cd "$ROOT" && zip -q -X "$work/$package-antigravity.zip" .antigravity-plugin/plugin.json)
+}
+
 for target in ${targets[@]+"${targets[@]}"}; do
   case "$target" in
-    openai)
-      # The portal requires explicit OAuth endpoints even when the server supports discovery.
-      # https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
-      # Issuer advertised by https://mcp.elastic.co/.well-known/oauth-protected-resource/mcp
-      # https://oauth.iam.us-east-1.aws.svc.elastic.cloud/.well-known/oauth-authorization-server/oauth2
-      jq '.mcpServers.elastic.extensions["com.openai"].auth = {
-        type: "oauth",
-        authorizationUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
-        tokenUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token",
-        client: {mode: "cimd"}
-      }' "$ROOT/mcp.json" > "$work/mcp.json"
-      touch -r "$ROOT/mcp.json" "$work/mcp.json"
-      cp "$work/$package.zip" "$work/$package-openai-submission.zip"
-      (cd "$work" && zip -q -X "$package-openai-submission.zip" mcp.json)
-      ;;
-    antigravity)
-      # Enhance the standard ZIP with the Antigravity manifest file
-      # because Antigravity can only read logo from their native plugin.json.
-      cp "$work/$package.zip" "$work/$package-antigravity.zip"
-      (cd "$ROOT" && zip -q -X "$work/$package-antigravity.zip" .antigravity-plugin/plugin.json)
-      ;;
+    openai) package_openai ;;
+    antigravity) package_antigravity ;;
     *)
       echo "Unknown target '$target'; expected openai or antigravity." >&2
       exit 2
@@ -80,6 +84,5 @@ for target in ${targets[@]+"${targets[@]}"}; do
   esac
 done
 
-rm -f "$work/mcp.json"
 mv "$work"/*.zip "$output_dir/"
 echo "Built $(cd "$output_dir" && ls "$package"*.zip | tr '\n' ' ')in $output_dir"
