@@ -108,7 +108,7 @@ scripts/                 # package, smoke test, license headers
 tests/                   # Jest tests
 ```
 
-Only `plugin.json`, `mcp.json`, `assets/`, `skills/`, `LICENSE` and `NOTICE.txt` are the plugin
+Only `plugin.json`, `.antigravity-plugin/plugin.json`, `mcp.json`, `assets/`, `skills/`, `LICENSE` and `NOTICE.txt` are the plugin
 package (`PLUGIN_FILES` in `scripts/package-plugin.sh`). That is what the release ZIP
 contains, and the Codex smoke test installs from that ZIP; the rest is repo tooling.
 

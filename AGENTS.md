@@ -26,10 +26,14 @@ See [README.md](./README.md) for the full picture.
   a URL only. Never add the Agent Builder MCP server, credentials, client IDs, headers, apps
   (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to that server
   and reject `.app.json` and hooks files at the root; apps and hooks block directory submission.
-- **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`,
-  `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
+- **The plugin package is exactly `plugin.json`, `.antigravity-plugin/plugin.json`, `mcp.json`,
+  `assets/`, `skills/`, `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
   is repo tooling and must not be needed at runtime.
-- **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`).
+- **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`), with one
+  exception: `.antigravity-plugin/plugin.json` carries the top-level `displayName`, `logo` and
+  `suggestedPrompts` that Antigravity reads and the Agent Plugins schema forbids in `plugin.json`.
+  It takes precedence over `plugin.json`, so it mirrors it (incl. `version`, bumped by the Release
+  workflow) and keeps the `$schema`. It is left out of the OpenAI submission ZIP.
   Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. Packaging adds the
   portal's OAuth extension to `mcp.json` only in the OpenAI submission ZIP.
 - **This repo is not a marketplace.** The plugin ships through the OpenAI plugin directory (ZIP

@@ -98,12 +98,14 @@ jobs:
             exit 1
           fi
 
-      - name: Bump version in plugin.json
+      - name: Bump version in plugin.json and .antigravity-plugin/plugin.json
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
-          jq --arg v "$INPUT_VERSION" '.version = $v' plugin.json > tmp.json
-          mv tmp.json plugin.json
+          for manifest in plugin.json .antigravity-plugin/plugin.json; do
+            jq --arg v "$INPUT_VERSION" '.version = $v' "$manifest" > tmp.json
+            mv tmp.json "$manifest"
+          done
 
       - name: Stamp changelog
         env:
@@ -144,7 +146,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git checkout -B "$branch"
-          git add plugin.json CHANGELOG.md
+          git add plugin.json .antigravity-plugin/plugin.json CHANGELOG.md
           git commit -m "release: v${INPUT_VERSION}"
           # Force: a failed earlier run may have left this automation branch behind.
           git push --force origin "$branch"

@@ -22,7 +22,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The plugin package, relative to the repo root.
-PLUGIN_FILES=(plugin.json mcp.json assets skills LICENSE NOTICE.txt)
+PLUGIN_FILES=(plugin.json .antigravity-plugin mcp.json assets skills LICENSE NOTICE.txt)
 
 version=$(jq -r '.version' "$ROOT/plugin.json")
 package="elastic-agent-plugin-${version}"
@@ -49,5 +49,7 @@ touch -r "$ROOT/mcp.json" "$work/mcp.json"
 cd "$work"
 cp "$package.zip" "$package-openai-submission.zip"
 zip -q -X "$package-openai-submission.zip" mcp.json
+# The Antigravity manifest is not part of the OpenAI submission.
+zip -q -d "$package-openai-submission.zip" '.antigravity-plugin/*'
 mv "$package.zip" "$package-openai-submission.zip" "$output_dir/"
 echo "Built $package.zip and $package-openai-submission.zip in $output_dir"

@@ -133,6 +133,32 @@ describe('Agent Plugins format (all clients)', () => {
     }
   });
 
+  it('keeps the Antigravity manifest in step with plugin.json [AGY]', () => {
+    // Antigravity reads displayName, logo and suggestedPrompts only from the
+    // top level, which the Agent Plugins 1.0.0 schema forbids in plugin.json,
+    // so they live in .antigravity-plugin/plugin.json, which takes precedence
+    // over plugin.json. It must keep the $schema (or mcp.json stops loading)
+    // and a version (or the marketplace won't list it), and mirror plugin.json.
+    const agy = readJson('.antigravity-plugin/plugin.json');
+    expect(agy.$schema).toBe(manifest.$schema);
+    for (const key of [
+      'name',
+      'version',
+      'description',
+      'author',
+      'homepage',
+      'repository',
+      'license',
+      'keywords',
+    ]) {
+      expect(agy[key]).toEqual(manifest[key]);
+    }
+    expect(agy.displayName).toBe(ui.displayName);
+    expect(agy.suggestedPrompts).toEqual(ui.defaultPrompt);
+    expect(agy.logo).toMatch(/^assets\//);
+    expect(existsSync(join(pluginDir, agy.logo))).toBe(true);
+  });
+
   const skillsDir = join(pluginDir, 'skills');
   const dirs = readdirSync(skillsDir).filter((d) =>
     statSync(join(skillsDir, d)).isDirectory(),
@@ -186,8 +212,14 @@ describe('OpenAI plugin directory submission', () => {
         },
       };
       expect(JSON.parse(readFileSync(portalMcp, 'utf8'))).toEqual(expected);
-      // With the one intentional difference removed, both trees must match byte for byte.
+      // The Antigravity manifest ships in the standard ZIP only.
+      expect(
+        existsSync(join(standard, '.antigravity-plugin/plugin.json')),
+      ).toBe(true);
+      expect(existsSync(join(portal, '.antigravity-plugin'))).toBe(false);
+      // With the intentional differences removed, both trees must match byte for byte.
       copyFileSync(standardMcp, portalMcp);
+      rmSync(join(standard, '.antigravity-plugin'), { recursive: true });
       execFileSync('diff', ['-qr', standard, portal]);
     } finally {
       rmSync(work, { recursive: true, force: true });
