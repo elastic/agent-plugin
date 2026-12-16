@@ -76,8 +76,14 @@ describe('Agent Plugins format (all clients)', () => {
     );
   });
 
-  it('has only Agent Plugins root keys [APS]', () => {
+  it('has only Agent Plugins root keys, plus the Antigravity ones [APS]', () => {
+    // Antigravity reads displayName, logo and suggestedPrompts only from the top
+    // level, which the Agent Plugins 1.0.0 schema (additionalProperties: false)
+    // does not allow. agy and the Codex loader accept them.
     const allowed = [
+      'displayName',
+      'logo',
+      'suggestedPrompts',
       '$schema',
       'name',
       'version',

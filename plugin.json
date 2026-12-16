@@ -1,8 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "elastic",
+  "displayName": "Elastic",
   "version": "0.0.1",
   "description": "Skills for building with the Elastic Stack and an MCP connection to Elastic Cloud Serverless projects.",
+  "logo": "assets/elastic-glyph.svg",
   "author": {
     "name": "Elastic",
     "url": "https://www.elastic.co"
@@ -19,6 +21,11 @@
     "cloud",
     "esql",
     "search"
+  ],
+  "suggestedPrompts": [
+    "Write an ES|QL query for the top 10 error messages in my logs today",
+    "Why is my Elasticsearch cluster yellow, and how do I fix it?",
+    "Design an index mapping for product search with typo tolerance"
   ],
   "extensions": {
     "com.openai": {
