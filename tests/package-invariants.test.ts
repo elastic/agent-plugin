@@ -134,11 +134,9 @@ describe('Agent Plugins format (all clients)', () => {
   });
 
   it('keeps the Antigravity manifest in step with plugin.json [AGY]', () => {
-    // Antigravity reads displayName, logo and suggestedPrompts only from the
-    // top level, which the Agent Plugins 1.0.0 schema forbids in plugin.json,
-    // so they live in .antigravity-plugin/plugin.json, which takes precedence
-    // over plugin.json. It must keep the $schema (or mcp.json stops loading)
-    // and a version (or the marketplace won't list it), and mirror plugin.json.
+    // Antigravity needs top-level displayName, logo and suggestedPrompts, which
+    // plugin.json can't carry. Its manifest takes precedence, so it mirrors
+    // plugin.json, and needs the $schema (for mcp.json) and a version.
     const agy = readJson('.antigravity-plugin/plugin.json');
     expect(agy.$schema).toBe(manifest.$schema);
     for (const key of [
@@ -212,7 +210,6 @@ describe('OpenAI plugin directory submission', () => {
         },
       };
       expect(JSON.parse(readFileSync(portalMcp, 'utf8'))).toEqual(expected);
-      // The Antigravity manifest ships in the standard ZIP only.
       expect(
         existsSync(join(standard, '.antigravity-plugin/plugin.json')),
       ).toBe(true);
