@@ -34,7 +34,7 @@ See [README.md](./README.md) for the full picture.
   `.antigravity-plugin/plugin.json`: Antigravity reads `displayName`, `logo` and `suggestedPrompts`
   only at the top level, which the Agent Plugins schema forbids in `plugin.json`. It takes precedence
   over `plugin.json`, so it mirrors it, including `version` and `$schema`. Only the Antigravity ZIP
-  includes it. 
+  includes it.
   Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. Packaging adds the
   portal's OAuth extension to `mcp.json` only in the OpenAI submission ZIP. Antigravity does not support
   extensions, which is why it needs the top-level `.antigravity-plugin/plugin.json` copy.

@@ -59,7 +59,7 @@ package_openai() {
     type: "oauth",
     authorizationUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize",
     tokenUrl: "https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token",
-    client: {mod: "cimd"}
+    client: {mode: "cimd"}
   }' "$ROOT/mcp.json" > "$work/mcp.json"
   touch -r "$ROOT/mcp.json" "$work/mcp.json"
   cp "$work/$package.zip" "$work/$package-openai-submission.zip"
