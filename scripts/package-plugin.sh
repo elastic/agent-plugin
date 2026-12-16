@@ -68,7 +68,8 @@ for target in ${targets[@]+"${targets[@]}"}; do
       (cd "$work" && zip -q -X "$package-openai-submission.zip" mcp.json)
       ;;
     antigravity)
-      # Antigravity reads displayName, logo and suggestedPrompts from its own manifest.
+      # Enhance the standard ZIP with the Antigravity manifest file
+      # because Antigravity can only read logo from their native plugin.json.
       cp "$work/$package.zip" "$work/$package-antigravity.zip"
       (cd "$ROOT" && zip -q -X "$work/$package-antigravity.zip" .antigravity-plugin/plugin.json)
       ;;
