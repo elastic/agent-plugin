@@ -135,7 +135,7 @@ describe('Agent Plugins format (all clients)', () => {
 
   it('keeps the Antigravity manifest in step with plugin.json [AGY]', () => {
     // Antigravity needs top-level displayName, logo and suggestedPrompts, which
-    // plugin.json can't carry. Its manifest takes precedence, so it mirrors
+    // plugin.json can't carry. Its native manifest takes precedence, so it mirrors
     // plugin.json, and needs the $schema (for mcp.json) and a version.
     const agy = readJson('.antigravity-plugin/plugin.json');
     expect(agy.$schema).toBe(manifest.$schema);
