@@ -157,6 +157,36 @@ describe('Agent Plugins format (all clients)', () => {
     expect(existsSync(join(pluginDir, agy.logo))).toBe(true);
   });
 
+  it('adds the Antigravity manifest only to the Antigravity ZIP [AGY]', () => {
+    const work = mkdtempSync(join(tmpdir(), 'elastic-package-test-'));
+    const archive = join(work, `elastic-agent-plugin-${manifest.version}`);
+    const standard = join(work, 'standard');
+    const agy = join(work, 'antigravity');
+    try {
+      execFileSync('bash', [
+        join(pluginDir, 'scripts/package-plugin.sh'),
+        '--target',
+        'antigravity',
+        work,
+      ]);
+      expect(existsSync(`${archive}-openai-submission.zip`)).toBe(false);
+      execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
+      execFileSync('unzip', ['-q', `${archive}-antigravity.zip`, '-d', agy]);
+      expect(existsSync(join(standard, '.antigravity-plugin'))).toBe(false);
+      const agyManifest = join(agy, '.antigravity-plugin/plugin.json');
+      expect(readFileSync(agyManifest, 'utf8')).toBe(
+        readFileSync(
+          join(pluginDir, '.antigravity-plugin/plugin.json'),
+          'utf8',
+        ),
+      );
+      rmSync(join(agy, '.antigravity-plugin'), { recursive: true });
+      execFileSync('diff', ['-qr', standard, agy]);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   const skillsDir = join(pluginDir, 'skills');
   const dirs = readdirSync(skillsDir).filter((d) =>
     statSync(join(skillsDir, d)).isDirectory(),
@@ -183,6 +213,8 @@ describe('OpenAI plugin directory submission', () => {
     try {
       execFileSync('bash', [
         join(pluginDir, 'scripts/package-plugin.sh'),
+        '--target',
+        'openai',
         work,
       ]);
       execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
@@ -210,13 +242,8 @@ describe('OpenAI plugin directory submission', () => {
         },
       };
       expect(JSON.parse(readFileSync(portalMcp, 'utf8'))).toEqual(expected);
-      expect(
-        existsSync(join(standard, '.antigravity-plugin/plugin.json')),
-      ).toBe(true);
-      expect(existsSync(join(portal, '.antigravity-plugin'))).toBe(false);
-      // With the intentional differences removed, both trees must match byte for byte.
+      // With the one intentional difference removed, both trees must match byte for byte.
       copyFileSync(standardMcp, portalMcp);
-      rmSync(join(standard, '.antigravity-plugin'), { recursive: true });
       execFileSync('diff', ['-qr', standard, portal]);
     } finally {
       rmSync(work, { recursive: true, force: true });

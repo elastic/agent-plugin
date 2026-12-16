@@ -108,8 +108,8 @@ scripts/                 # package, smoke test, license headers
 tests/                   # Jest tests
 ```
 
-Only `plugin.json`, `.antigravity-plugin/plugin.json`, `mcp.json`, `assets/`, `skills/`, `LICENSE`
-and `NOTICE.txt` are the plugin package (`PLUGIN_FILES` in `scripts/package-plugin.sh`). That is what the release ZIP
+Only `plugin.json`, `mcp.json`, `assets/`, `skills/`, `LICENSE` and `NOTICE.txt` are the plugin
+package (`PLUGIN_FILES` in `scripts/package-plugin.sh`). That is what the release ZIP
 contains, and the Codex smoke test installs from that ZIP; the rest is repo tooling.
 
 ### Skills: synced flat
@@ -138,7 +138,7 @@ npm install
 npm test            # Jest: package invariants and license headers
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # install into a throwaway CODEX_HOME with the real Codex loader
-npm run package     # build the standard and OpenAI portal ZIPs in dist/
+npm run package     # build the standard, OpenAI portal and Antigravity ZIPs in dist/
 ```
 
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the

@@ -24,14 +24,16 @@ stable ──────────●──────── tag v{version} 
 4. Review the release PR and merge it with a **merge commit** (not a squash), so `stable` and
    `main` keep a shared history.
 5. On merge, **Tag Release** re-runs lint, tests, packaging and the Codex smoke test, then creates
-   tag `v{version}` and attaches both ZIPs to the GitHub Release.
+   tag `v{version}` and attaches the ZIPs to the GitHub Release.
 6. **Backport Release to Main** opens a PR from `stable` into `main`. Merge it with a merge commit
    too; until it lands, `main` still shows the previous version.
 
 For client installs, use the `stable` branch or `elastic-agent-plugin-{version}.zip`.
 The `elastic-agent-plugin-{version}-openai-submission.zip` is for manual upload to the OpenAI
-portal only. It adds the portal's required OAuth settings to `mcp.json`. To build both ZIPs
-locally, run `npm run package`.
+portal only. It adds the portal's required OAuth settings to `mcp.json`. The
+`elastic-agent-plugin-{version}-antigravity.zip` adds `.antigravity-plugin/plugin.json`, which gives
+Antigravity its display name, logo and starter prompts. To build all ZIPs locally, run
+`npm run package`; `scripts/package-plugin.sh --target <name>` builds one marketplace's ZIP.
 
 ## Publishing is not releasing
 

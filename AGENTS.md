@@ -26,14 +26,15 @@ See [README.md](./README.md) for the full picture.
   a URL only. Never add the Agent Builder MCP server, credentials, client IDs, headers, apps
   (`.app.json`) or hooks. The package invariant tests pin `mcp.json` to that server
   and reject `.app.json` and hooks files at the root; apps and hooks block directory submission.
-- **The plugin package is exactly `plugin.json`, `.antigravity-plugin/plugin.json`, `mcp.json`,
-  `assets/`, `skills/`, `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
-  is repo tooling and must not be needed at runtime.
+- **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`,
+  `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
+  is repo tooling and must not be needed at runtime. Marketplace-specific changes are applied only in
+  that marketplace's ZIP (`--target` in `scripts/package-plugin.sh`).
 - **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`), with one
   exception: `.antigravity-plugin/plugin.json` carries the top-level `displayName`, `logo` and
   `suggestedPrompts` that Antigravity reads and the Agent Plugins schema forbids in `plugin.json`.
   It takes precedence over `plugin.json`, so it mirrors it (incl. `version`, bumped by the Release
-  workflow) and keeps the `$schema`. It is left out of the OpenAI submission ZIP.
+  workflow) and keeps the `$schema`. Only the Antigravity ZIP (`--target antigravity`) includes it.
   Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. Packaging adds the
   portal's OAuth extension to `mcp.json` only in the OpenAI submission ZIP.
 - **This repo is not a marketplace.** The plugin ships through the OpenAI plugin directory (ZIP
@@ -57,8 +58,8 @@ npm install
 npm test            # Jest
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # real Codex loader in a throwaway CODEX_HOME (CODEX=/path/to/codex to override)
-npm run package     # standard and OpenAI portal ZIPs in dist/
-agy plugin validate "dist/elastic-agent-plugin-$(jq -r .version plugin.json).zip"  # optional
+npm run package     # standard, OpenAI portal and Antigravity ZIPs in dist/
+agy plugin validate "dist/elastic-agent-plugin-$(jq -r .version plugin.json)-antigravity.zip"  # optional
 ```
 
 ## Code style
