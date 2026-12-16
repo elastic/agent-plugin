@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- chore: sync agent-skills 0.9.0 (#39)
+  - Skills removed: `security-generate-security-sample-data`
 - feat: add the Elastic MCP service (mcp.elastic.co) (#27)
 - chore: sync agent-skills 0.8.0 (#17)
   - Skills added: `security-threat-hunting`
