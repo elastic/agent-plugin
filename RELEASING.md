@@ -11,7 +11,7 @@ main ──●──●──●───────────────●
               \             /
    release PR  ●  bump +   /
    (Release)    \ changelog
-stable ──────────●──────── tag v{version} + GitHub Release ZIP
+stable ──────────●──────── tag v{version} + GitHub Release
 ```
 
 ## How to release
@@ -24,19 +24,25 @@ stable ──────────●──────── tag v{version} 
 4. Review the release PR and merge it with a **merge commit** (not a squash), so `stable` and
    `main` keep a shared history.
 5. On merge, **Tag Release** re-runs lint, tests, packaging and the Codex smoke test, then creates
-   tag `v{version}` and a GitHub Release carrying `elastic-agent-plugin-{version}.zip`.
+   tag `v{version}` and attaches both ZIPs to the GitHub Release.
 6. **Backport Release to Main** opens a PR from `stable` into `main`. Merge it with a merge commit
    too; until it lands, `main` still shows the previous version.
 
-Merging to `main` never releases anything. A release exists in two forms, the `stable` branch and
-the GitHub Release ZIP; install instructions for any client must point at one of those, never at
-`main`. ChatGPT and Codex users get a release only after its ZIP is uploaded to, approved in, and published
-from the OpenAI plugin directory (below). Not every release needs a submission; batching is fine.
+For client installs, use the `stable` branch or `elastic-agent-plugin-{version}.zip`.
+The `elastic-agent-plugin-{version}-openai-submission.zip` is for manual upload to the OpenAI
+portal only. It adds the portal's required OAuth settings to `mcp.json`. To build both ZIPs
+locally, run `npm run package`.
+
+## Publishing is not releasing
+
+Releasing produces a tag on `stable` and a GitHub Release. Publishing is a separate manual step:
+uploading the OpenAI submission ZIP to the OpenAI plugin directory and publishing it there once
+approved. Neither implies the other, and what is live in the directory may not correspond to any
+release. Not every release needs a submission; batching is fine.
 
 ## Versioning
 
-[Semver](https://semver.org/). The current version is `0.0.0` (never released), so the first
-release is `0.1.0`.
+[Semver](https://semver.org/).
 
 - **Patch**: skill content fixes, docs, CI.
 - **Minor**: skills added or removed, listing or metadata changes.
@@ -44,44 +50,7 @@ release is `0.1.0`.
 
 Tags use the `v{version}` format (e.g. `v0.1.0`).
 
-## Changelog and release notes
+## Changelog
 
 The release workflow inserts `## [{version}] - {date}` immediately below `## [Unreleased]`. The
 `[Unreleased]` heading stays; the entries accumulated under it become the new version's section.
-
-`CHANGELOG.md` is the repo's developer-facing history. The user-facing release notes for the
-OpenAI listing are written by hand in the dashboard at submission time, summarizing the changelog
-since the last submitted version. They are deliberately not stored in `plugin.json`: a value there
-would override the dashboard on every upload.
-
-## Submitting to the OpenAI plugin directory (manual)
-
-Needs an OpenAI platform account in Elastic's verified organization, with the owner role or
-**Apps Management Write**. See
-[Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission).
-
-1. Download the ZIP:
-
-   ```sh
-   gh release download v{version} -p '*.zip' -R elastic/agent-plugin
-   ```
-
-2. In [platform.openai.com/plugins](https://platform.openai.com/plugins), open the existing Elastic
-   plugin (or **Upload new or existing plugin** the first time), choose the verified Elastic
-   developer identity, and upload the ZIP.
-3. **Metadata & Skills**: wait for the automated checks and resolve any findings. Fix them in this
-   repo, cut a new patch release, and upload again. Never edit the ZIP by hand.
-4. **MCPs** (first submission only, or if the connection breaks): connect `elastic-docs`, choose
-   no authentication, and complete domain verification. The portal shows a token that must be
-   served as plain text at `https://www.elastic.co/.well-known/openai-apps-challenge` (or an
-   eligible parent origin). Wait for the tool scan to finish.
-5. **Review details**: the 5 positive and 3 negative test cases are imported from the ZIP. Write the
-   release notes, add the demo recording URL, then submit for review.
-6. Once approved, select **Publish plugin**.
-
-Notes:
-
-- The MCP server cannot be added later to a plugin first published as skills-only, and its URL
-  can't be changed without contacting OpenAI support.
-- After publication, OpenAI rescans the docs MCP server daily. Tool changes on that server do not
-  need a new ZIP. Skill and metadata changes do.

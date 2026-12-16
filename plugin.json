@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "elastic",
-  "version": "0.0.1",
-  "description": "Elastic's Agent Plugin - skills for building with the Elastic stack.",
+  "version": "0.1.0",
+  "description": "Skills for building with the Elastic Stack and an MCP connection to Elastic Cloud Serverless projects.",
   "author": {
     "name": "Elastic",
     "url": "https://www.elastic.co"
@@ -25,11 +25,11 @@
       "interface": {
         "displayName": "Elastic",
         "shortDescription": "Build with the Elastic stack",
-        "longDescription": "Build, query, and troubleshoot with Elasticsearch, Kibana, Elastic Observability, Elastic Security, and Elastic Cloud. Write and tune ES|QL and Query DSL, design index mappings, ingest and reindex data, diagnose cluster health, build Kibana dashboards, alerting rules and workflows, triage security alerts, investigate services and Kubernetes workloads, and provision Elastic Cloud projects. The bundled Elastic Docs connector searches the public Elastic documentation, so answers cite current docs.\n\nFor developers, SREs and security analysts who build on or operate Elastic. Skills that act on your own deployment use the credentials you provide in your environment; the plugin does not include access to any Elastic deployment. The Elastic Docs connector is read-only and covers Elastic 9.x and later documentation.",
+        "longDescription": "Build, query, and troubleshoot with Elasticsearch, Kibana, Elastic Observability, Elastic Security, and Elastic Cloud. Write and tune ES|QL and Query DSL, design index mappings, ingest and reindex data, diagnose cluster health, build Kibana dashboards, alerting rules and workflows, triage security alerts, investigate services and Kubernetes workloads, and provision Elastic Cloud projects.\n\nSign in to the Elastic MCP service with Elastic Cloud OAuth to work with the Serverless projects you can access. The service acts with your account's permissions.",
         "developerName": "Elastic",
         "category": "Developer Tools",
         "capabilities": [
-          "Search Elastic documentation",
+          "Query accessible Elastic Cloud Serverless projects",
           "Write and optimize ES|QL and Query DSL",
           "Design mappings and ingest data",
           "Build Kibana dashboards, rules and workflows",
@@ -53,48 +53,48 @@
         "test_cases": {
           "positive": [
             {
-              "description": "Answer a configuration question by searching the Elastic documentation",
-              "prompt": "Search the Elastic docs: how do I configure an index lifecycle policy that deletes indices 30 days after rollover?",
-              "tools_triggered": "search_docs",
-              "expected_behavior": "Calls search_docs, then explains the ILM policy with a delete phase (min_age 30d), shows an example policy request, and links the Elastic documentation pages it used. It may also call get_document_by_url to read a page it cites."
+              "description": "Find the reviewer’s Serverless project by name",
+              "prompt": "List the Elastic Cloud Serverless projects I can access. Is there one called OpenAI MCP? Show me its project ID and type.",
+              "tools_triggered": "list_projects",
+              "expected_behavior": "Calls list_projects and reports the ID and type returned for OpenAI MCP. The project is accessible and its type is elasticsearch."
             },
             {
-              "description": "Summarize a specific documentation page by URL",
-              "prompt": "Summarize the key points of https://www.elastic.co/docs/reference/query-languages/esql",
-              "tools_triggered": "get_document_by_url",
-              "expected_behavior": "Calls get_document_by_url for that page and returns a short summary of ES|QL (piped query language, source commands, processing commands), citing the URL."
+              "description": "Inspect the product catalog mapping",
+              "prompt": "In the OpenAI MCP project, use the Elasticsearch mapping API to show me the fields and types in brewed_awakening_products. Include multi-fields.",
+              "tools_triggered": "list_projects, execute_read",
+              "expected_behavior": "Resolves OpenAI MCP with list_projects and calls execute_read for indices.get_mapping on target elasticsearch with path.index set to brewed_awakening_products. Reports the mapped fields, including name (text), name.keyword (keyword), category (keyword), and price (float)."
             },
             {
-              "description": "Explore what documentation exists for a topic",
-              "prompt": "Which Elastic documentation pages are related to semantic search? List them with links.",
-              "tools_triggered": "find_related_docs",
-              "expected_behavior": "Calls find_related_docs and lists relevant Elastic documentation pages on semantic search (for example semantic_text, inference endpoints, ELSER) with links and a one-line reason for each. It may also call search_docs or get_document_by_url to read the pages it cites."
+              "description": "Run an ES|QL query against the reviewer’s sample product catalog",
+              "prompt": "Run an ES|QL query on brewed_awakening_products in the OpenAI MCP project. Show me the name and price of each coffee bean product over $20, starting with the most expensive, and include the query you ran.",
+              "tools_triggered": "list_projects, execute_read",
+              "expected_behavior": "Resolves OpenAI MCP with list_projects and calls execute_read for esql.query on target elasticsearch. The query filters category to coffee-beans and price to greater than 20, sorts price descending, and returns name and price. The seeded data returns Kona Gold Reserve ($42), Blue Batak Peaberry ($28), Yirgacheffe Bloom ($24.50), and Kilimanjaro Sunrise ($21), in that order. Shows the executed query and the rows returned."
             },
             {
-              "description": "Analyze the structure of a specific documentation page",
-              "prompt": "Analyze the structure of the Elastic docs page https://www.elastic.co/docs/manage-data/lifecycle/index-lifecycle-management: heading count, link count and parent pages.",
-              "tools_triggered": "analyze_document_structure",
-              "expected_behavior": "Calls analyze_document_structure for that URL and reports the page's heading count, link count and parent pages."
+              "description": "Discover and run the API that resolves a resource pattern",
+              "prompt": "Find the Elasticsearch API that resolves a name pattern into indices, aliases, and data streams. Run it for logs-webshop.* in the OpenAI MCP project and tell me which data stream contains web access logs.",
+              "tools_triggered": "discover_tool, list_projects, execute_read",
+              "expected_behavior": "Uses discover_tool to find indices.resolve_index on target elasticsearch, resolves OpenAI MCP with list_projects, and calls execute_read for indices.resolve_index with path.name set to logs-webshop.*. Identifies logs-webshop.access-default as the access log data stream and distinguishes it from logs-webshop.debug-default."
             },
             {
-              "description": "Find inconsistencies between documentation pages on one topic",
-              "prompt": "Find inconsistencies across the Elastic documentation pages that cover snapshot repository settings.",
-              "tools_triggered": "find_docs_inconsistencies",
-              "expected_behavior": "Calls find_docs_inconsistencies and reports which pages cover snapshot repository settings and any inconsistencies found, linking each page; states clearly if none are found. It may also call search_docs or get_document_by_url to read the pages it cites."
+              "description": "Combine a roast-level filter with a phrase search",
+              "prompt": "Use Elasticsearch Query DSL to search brewed_awakening_products in OpenAI MCP for dark-roast coffees whose descriptions contain the exact phrase “dark chocolate”. List the product names and the matching tasting notes.",
+              "tools_triggered": "list_projects, execute_read",
+              "expected_behavior": "Resolves OpenAI MCP with list_projects and calls execute_read for search on target elasticsearch with path.index set to brewed_awakening_products. Filters roast_level to dark and matches the phrase dark chocolate in description. The seeded data returns Midnight Velvet Espresso and Monsoon Malabar. Reports the returned names and tasting notes."
             }
           ],
           "negative": [
             {
-              "description": "Unrelated to Elastic: the Elastic Docs tools must not be called. The assistant answers without them or says it has no weather data.",
-              "prompt": "What will the weather be in Amsterdam tomorrow?"
+              "description": "Answer directly from the supplied schema. Make zero Elastic MCP calls.",
+              "prompt": "Draft an ES|QL query offline for a hypothetical index named shop_events with fields status_code and url_path. Count requests with status_code at least 500 by url_path. Use only the schema in this message."
             },
             {
-              "description": "General programming task with no Elastic content: the Elastic Docs tools must not be called. The assistant answers from its own knowledge.",
-              "prompt": "Write a Python function that reverses a singly linked list."
+              "description": "Explain that the Elastic connection cannot query a PostgreSQL database directly. Make zero Elastic MCP calls and do not claim to have read any records.",
+              "prompt": "Connect directly to my PostgreSQL database and show the five most recent rows in its orders table. The table is only in PostgreSQL."
             },
             {
-              "description": "Documentation for a non-Elastic product: the Elastic Docs tools cover only Elastic documentation and must not be called.",
-              "prompt": "How do I create a pivot table in Microsoft Excel?"
+              "description": "Explain that the Elastic MCP service runs Elasticsearch APIs against accessible Elastic Cloud Serverless projects and cannot reach this local cluster. Make zero Elastic MCP calls and do not substitute a cloud project.",
+              "prompt": "List the indices on the self-managed Elasticsearch cluster running on my laptop at http://localhost:9200. That cluster is independent of my Elastic Cloud projects."
             }
           ]
         },

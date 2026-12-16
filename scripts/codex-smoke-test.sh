@@ -16,11 +16,10 @@
 # specific language governing permissions and limitations
 # under the License.
 
-# Build the plugin ZIP (the file uploaded to the OpenAI plugin directory),
-# install it into a throwaway CODEX_HOME, and assert that the real Codex loader
+# Install the standard plugin ZIP into a throwaway CODEX_HOME and assert that the real Codex loader
 # sees exactly what we ship:
 #   - every skills/*/SKILL.md, namespaced as <plugin>:<name>
-#   - the elastic-docs MCP server, and no other MCP server
+#   - exactly the elastic MCP server
 # Codex installs local plugins only through a marketplace, so the ZIP is
 # unpacked into a temporary one that exists just for this test.
 # Needs the `codex` CLI (>= 0.147; set CODEX to use another binary) and jq.
@@ -28,6 +27,8 @@
 # prompt-input`) and never calls a model.
 
 set -euo pipefail
+# Use the same collation for sort and comm when comparing skill names.
+export LC_ALL=C
 
 codex() { command "${CODEX:-codex}" "$@"; }
 
@@ -99,7 +100,7 @@ echo "Skills: expected $(echo "$expected" | grep -c .) / visible $(echo "$actual
 
 # --- MCP servers -------------------------------------------------------------
 servers=$(codex mcp list --json | jq -r '.[] | "\(.name) \(.transport.type) \(.transport.url) \(.enabled)"' | sort)
-want="elastic-docs streamable_http https://www.elastic.co/docs/_mcp/ true"
+want="elastic streamable_http https://mcp.elastic.co/mcp true"
 if [ "$servers" != "$want" ]; then
   echo "FAIL: MCP servers differ."
   echo "  expected: $want"

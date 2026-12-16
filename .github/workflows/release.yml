@@ -44,7 +44,7 @@ jobs:
           ref: main
           fetch-depth: 0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: '.nvmrc'
 
@@ -169,5 +169,5 @@ jobs:
             --base stable \
             --head "$branch" \
             --title "release: v${INPUT_VERSION}" \
-            --body "Automated release PR for v${INPUT_VERSION}. Merge with a merge commit, not a squash. Merging tags v${INPUT_VERSION} and publishes a GitHub Release with elastic-agent-plugin-${INPUT_VERSION}.zip for upload to the OpenAI plugin directory (see RELEASING.md)." \
+            --body "Automated release PR for v${INPUT_VERSION}. Merge with a merge commit, not a squash. Merging tags v${INPUT_VERSION} and publishes both plugin ZIPs on the GitHub Release (see RELEASING.md)." \
             --label "skip-changelog"

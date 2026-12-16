@@ -1,17 +1,20 @@
 # security-ml-integrations
 
 Agent skill for installing and managing Elastic security ML integration packages. The same `SKILL.md` runs in coding
-agents and Agent Builder: the body cites HTTP shorthand; the Operations table binds each call to the `elastic` CLI.
+agents and Agent Builder: the body cites HTTP shorthand.
 
 ## What's included
 
-A single Agent Skill (`SKILL.md` at the package root) covering the full install lifecycle for six security ML packages:
-**beaconing**, **ded**, **dga**, **lmd**, **pad**, **problemchild**.
+A single Agent Skill (`SKILL.md` at the package root) covering the full install lifecycle for seven security ML
+packages: **beaconing**, **ded**, **dga**, **lmd**, **pad**, **problemchild**, and technical preview **security_ai**
+(Security for AI).
 
-**Kibana version:** Requires **Kibana 9.4+** with Fleet, ML, and Security; a Platinum, Enterprise, or trial license (or
-Serverless); `manage_ml`; and the `elastic` CLI ≥ 0.5.
+**Kibana version:** Requires **Kibana 9.4+** with Fleet, ML, and Security. Security for AI requires **Kibana 9.6+**.
+Also requires a Platinum, Enterprise, or trial license (or Serverless), `manage_ml`, and the `elastic` CLI ≥ 0.5.
 
-- [package-capabilities.md](package-capabilities.md) — source patterns, shared template fields, ingest-pipeline wiring
+- [package-capabilities.md](package-capabilities.md) — source patterns, shared template fields, ingest-pipeline wiring,
+  and Security for AI datasets
+- [install-examples.md](install-examples.md) — worked PAD and Security for AI install walkthroughs
 
 ## Using this package from agent-skills-sandbox
 
@@ -28,9 +31,10 @@ agent to check or install a package.
 
 ```text
 ml-integrations/
-├── SKILL.md                          # Skill definition: metadata + process + Operations
+├── SKILL.md                          # Skill definition: metadata + process
 ├── references/
 │   ├── README.md                     # This file
+│   ├── install-examples.md           # Worked PAD and Security for AI installs
 │   └── package-capabilities.md       # Per-package patterns, templates, pipelines
 └── tests/
     ├── eval.yaml                     # Cluster-free unit + baseline suite

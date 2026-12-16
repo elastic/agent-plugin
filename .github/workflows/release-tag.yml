@@ -16,7 +16,7 @@
 # under the License.
 
 # When the plugin version changes on stable (a merged release PR), re-run all
-# checks, tag v<version>, and publish a GitHub Release with the plugin ZIP.
+# checks, tag v<version>, and publish both plugin ZIPs on the GitHub Release.
 
 name: Tag Release
 
@@ -32,7 +32,7 @@ on:
 env:
   # Keep in sync with ci.yml (Renovate bumps both).
   # renovate: datasource=npm depName=@openai/codex
-  CODEX_VERSION: 0.165.0
+  CODEX_VERSION: 0.175.0
 
 jobs:
   check:
@@ -122,7 +122,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version-file: '.nvmrc'
 
@@ -164,5 +164,6 @@ jobs:
           gh release create "$TAG" \
             --verify-tag \
             --title "v${VERSION}" \
-            --notes "See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for details. To publish, upload elastic-agent-plugin-${VERSION}.zip to the OpenAI plugin directory (see RELEASING.md)." \
-            "dist/elastic-agent-plugin-${VERSION}.zip"
+            --notes "Use elastic-agent-plugin-${VERSION}.zip for client installs. The openai-submission ZIP is for the OpenAI portal only. See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for changes." \
+            "dist/elastic-agent-plugin-${VERSION}.zip" \
+            "dist/elastic-agent-plugin-${VERSION}-openai-submission.zip"

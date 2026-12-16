@@ -28,10 +28,19 @@
  *  - the OpenAI plugin directory, whose submission checks the Codex loader
  *    doesn't enforce (scripts/codex-smoke-test.sh covers the loader itself)
  *    [SUB] https://developers.openai.com/plugins/deploy/submission#manifest-fields
- *  - Google Antigravity's mcp_config.json
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from '@jest/globals';
@@ -46,20 +55,6 @@ const readJson = (p: string): Json =>
 const manifest = readJson('plugin.json');
 const openai = manifest.extensions['com.openai'] as Json;
 const ui = openai.interface as Json;
-
-/** mcp.json server field -> its mcp_config.json (Google Antigravity) name. */
-const ANTIGRAVITY_FIELD_MAP: Readonly<Record<string, string>> = {
-  url: 'serverUrl',
-  headers: 'headers',
-  command: 'command',
-  args: 'args',
-  env: 'env',
-};
-
-/** mcp.json server fields Antigravity has no equivalent for; left out of mcp_config.json. */
-const ANTIGRAVITY_UNMAPPABLE_FIELDS: readonly string[] = [
-  'type', // Antigravity infers the transport from serverUrl or command
-];
 
 /** Width/height from a PNG header or an SVG viewBox. */
 function iconSize(path: string): { width: number; height: number } {
@@ -110,13 +105,16 @@ describe('Agent Plugins format (all clients)', () => {
     }
   });
 
-  it('ships only the Elastic Docs MCP server: no Agent Builder MCP, auth or headers', () => {
+  it('ships only the Elastic MCP service with URL-based OAuth discovery', () => {
+    // The Elastic MCP service (mcp.elastic.co) is OAuth 2.1 protected. Clients
+    // discover the authorization server from its 401 challenge, so the entry
+    // carries a URL and nothing else: no client ID, secret, token or header.
     expect(readJson('mcp.json')).toEqual({
       $schema: 'https://agent-plugins.org/schemas/1.0.0/mcp.schema.json',
       mcpServers: {
-        'elastic-docs': {
+        elastic: {
           type: 'streamable-http',
-          url: 'https://www.elastic.co/docs/_mcp/',
+          url: 'https://mcp.elastic.co/mcp',
         },
       },
     });
@@ -152,6 +150,50 @@ describe('Agent Plugins format (all clients)', () => {
 });
 
 describe('OpenAI plugin directory submission', () => {
+  it('adds only the required OAuth settings to the portal ZIP [SUB]', () => {
+    // https://developers.openai.com/plugins/deploy/submission#configure-authentication-for-submission
+    const work = mkdtempSync(join(tmpdir(), 'elastic-package-test-'));
+    const archive = join(work, `elastic-agent-plugin-${manifest.version}`);
+    const standard = join(work, 'standard');
+    const portal = join(work, 'portal');
+    try {
+      execFileSync('bash', [
+        join(pluginDir, 'scripts/package-plugin.sh'),
+        work,
+      ]);
+      execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
+      execFileSync('unzip', [
+        '-q',
+        `${archive}-openai-submission.zip`,
+        '-d',
+        portal,
+      ]);
+      const standardMcp = join(standard, 'mcp.json');
+      const portalMcp = join(portal, 'mcp.json');
+      const source = readFileSync(join(pluginDir, 'mcp.json'), 'utf8');
+      expect(readFileSync(standardMcp, 'utf8')).toBe(source);
+      const expected = JSON.parse(source);
+      expected.mcpServers.elastic.extensions = {
+        'com.openai': {
+          auth: {
+            type: 'oauth',
+            authorizationUrl:
+              'https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/authorize',
+            tokenUrl:
+              'https://oauth.iam.us-east-1.aws.svc.elastic.cloud/oauth2/token',
+            client: { mode: 'cimd' },
+          },
+        },
+      };
+      expect(JSON.parse(readFileSync(portalMcp, 'utf8'))).toEqual(expected);
+      // With the one intentional difference removed, both trees must match byte for byte.
+      copyFileSync(standardMcp, portalMcp);
+      execFileSync('diff', ['-qr', standard, portal]);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   it('listing text is within submission limits [SUB]', () => {
     expect(ui.displayName.length).toBeLessThanOrEqual(30);
     expect(ui.shortDescription.length).toBeLessThanOrEqual(30);
@@ -210,38 +252,29 @@ describe('OpenAI plugin directory submission', () => {
     }
   });
 
-  it('has exactly 5 positive and 3 negative MCP review cases [SUB]', () => {
+  it('has exactly 5 positive and 3 negative review cases for elastic [SUB]', () => {
+    // OpenAI imports plugin-level test_cases for packages with one MCP server.
     const { positive, negative } = openai.review.test_cases;
     expect(positive).toHaveLength(5);
     expect(negative).toHaveLength(3);
-    for (const c of positive) {
-      expect(c.prompt && c.tools_triggered && c.expected_behavior).toBeTruthy();
-    }
-    for (const c of negative) expect(c.prompt && c.description).toBeTruthy();
-  });
-});
-
-describe('Google Antigravity', () => {
-  it('mcp_config.json (Google Antigravity) mirrors mcp.json server by server', () => {
-    const toAntigravity = (key: string, server: Json): Json => {
-      const out: Json = {};
-      for (const [field, value] of Object.entries(server)) {
-        if (ANTIGRAVITY_UNMAPPABLE_FIELDS.includes(field)) continue;
-        const target = ANTIGRAVITY_FIELD_MAP[field];
-        if (!target) {
-          throw new Error(
-            `mcp.json ${key}.${field}: add it to ANTIGRAVITY_FIELD_MAP or ANTIGRAVITY_UNMAPPABLE_FIELDS`,
-          );
-        }
-        out[target] = value;
+    const nonblank = expect.stringMatching(/\S/);
+    const reviewToolNames = ['discover_tool', 'execute_read', 'list_projects'];
+    for (const testCase of positive) {
+      expect(testCase).toMatchObject({
+        description: nonblank,
+        prompt: nonblank,
+        tools_triggered: nonblank,
+        expected_behavior: nonblank,
+      });
+      for (const toolName of testCase.tools_triggered.split(',')) {
+        expect(reviewToolNames).toContain(toolName.trim());
       }
-      return out;
-    };
-    const expected = Object.fromEntries(
-      Object.entries(readJson('mcp.json').mcpServers as Json).map(
-        ([key, server]) => [key, toAntigravity(key, server)],
-      ),
-    );
-    expect(readJson('mcp_config.json')).toEqual({ mcpServers: expected });
+    }
+    for (const testCase of negative) {
+      expect(testCase).toMatchObject({
+        description: nonblank,
+        prompt: nonblank,
+      });
+    }
   });
 });
