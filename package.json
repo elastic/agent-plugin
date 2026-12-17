@@ -7,7 +7,7 @@
     "test:codex": "bash scripts/codex-smoke-test.sh",
     "lint": "eslint . && prettier --check . && node scripts/check-license-headers.ts",
     "format": "prettier --write . && node scripts/check-license-headers.ts --fix",
-    "package": "bash scripts/package-plugin.sh"
+    "package": "bash scripts/package-plugin.sh --target openai --target antigravity"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

@@ -18,7 +18,9 @@ This is the open-format counterpart of
 ChatGPT and Codex. Skills are namespaced as `elastic:<skill>`, for example
 `elastic:elasticsearch-esql`. In the Codex CLI, run `/skills` or type `$` to mention one.
 
-**Other Agent Plugins clients** (Antigravity, Copilot CLI, Kiro, VS Code) read the same format,
+**Antigravity** installs from the release's Antigravity ZIP; see [Install](#antigravity).
+
+**Other Agent Plugins clients** (Copilot CLI, Kiro, VS Code) read the same format,
 but installing this plugin in them has not been validated. Install instructions will be added
 here per client as each one is.
 
@@ -28,8 +30,8 @@ This repo is not a marketplace.
 
 ## Install
 
-You don't need this repository to use the plugin. Install it from the OpenAI plugin directory and
-sign in to Elastic Cloud when prompted.
+You don't need this repository to use the plugin. Install it from the OpenAI plugin directory, or
+from the [Antigravity Marketplace](https://antigravity.google/docs/marketplace/), and sign in to Elastic Cloud when prompted.
 
 To confirm either install works, start a new chat and ask, “Use the Elastic plugin to list
 accessible Elastic Cloud Serverless projects.”
@@ -48,6 +50,12 @@ accessible Elastic Cloud Serverless projects.”
 3. Install it, then sign in to Elastic Cloud through OAuth when prompted.
 
 Codex CLI needs **0.147.0 or later**.
+
+### Antigravity
+
+1. In the Antigravity app, go to **Marketplace** and search for **Elastic**.
+2. Select **Install**. This enables the Elastic MCP service.
+3. Run `/plugin`, expand **elastic** under Installed, and choose **Sign in**.
 
 ## Test locally in ChatGPT desktop
 
@@ -138,7 +146,7 @@ npm install
 npm test            # Jest: package invariants and license headers
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # install into a throwaway CODEX_HOME with the real Codex loader
-npm run package     # build the standard and OpenAI portal ZIPs in dist/
+npm run package     # build the standard, OpenAI portal and Antigravity ZIPs in dist/
 ```
 
 Codex has no offline plugin validator. `npm run test:codex` builds the ZIP and installs it with the

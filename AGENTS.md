@@ -9,9 +9,9 @@ Elastic's agent plugin (`elastic/agent-plugin`): Elastic agent skills and the El
 plugin root.
 Published in the OpenAI plugin directory for ChatGPT and Codex, where the OpenAI submission ZIP is
 uploaded. Publishing and releasing are independent, and what is live in the directory may not
-match any release. Other Agent Plugins clients (Antigravity, Copilot CLI,
-Kiro, VS Code) read the same format but are not validated; don't document an install path for one
-until it is, and never point one at `main` (releases are the `stable` branch and the release ZIP).
+match any release. Antigravity is validated with the Antigravity release ZIP. Other Agent Plugins
+clients (Copilot CLI, Kiro, VS Code) read the same format but are not validated; don't document an
+install path for one until it is, and never point one at `main` (releases are the `stable` branch and the release ZIP).
 See [README.md](./README.md) for the full picture.
 
 ## Key constraints
@@ -28,10 +28,15 @@ See [README.md](./README.md) for the full picture.
   and reject `.app.json` and hooks files at the root; apps and hooks block directory submission.
 - **The plugin package is exactly `plugin.json`, `mcp.json`, `assets/`, `skills/`,
   `LICENSE`, `NOTICE.txt`** (`PLUGIN_FILES` in `scripts/package-plugin.sh`). Anything else at the root
-  is repo tooling and must not be needed at runtime.
-- **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`).
+  is repo tooling and must not be needed at runtime. Marketplace-specific changes go only into that
+  marketplace's ZIP (`--target` in `scripts/package-plugin.sh`).
+- **No client-specific manifests** (`.codex-plugin/`, `.claude-plugin/`, `.cursor-plugin/`,
+  `.antigravity-plugin/`) in the repo. Antigravity reads `displayName`, `logo` and `suggestedPrompts`
+  only at the top level, which the Agent Plugins schema forbids in `plugin.json`, so packaging
+  generates `.antigravity-plugin/plugin.json` from `plugin.json` into the Antigravity ZIP only.
   Client settings go under `extensions["<reverse-domain>"]` in `plugin.json`. Packaging adds the
-  portal's OAuth extension to `mcp.json` only in the OpenAI submission ZIP.
+  portal's OAuth extension to `mcp.json` only in the OpenAI submission ZIP. Antigravity does not support
+  extensions, which is why it needs the generated `.antigravity-plugin/plugin.json`.
 - **This repo is not a marketplace.** The plugin ships through the OpenAI plugin directory (ZIP
   upload) and as a plain Agent Plugins repo; Claude Code installs go through `elastic/agent-skills`.
 - **Never run `codex plugin add` or `codex plugin marketplace add` against the real `~/.codex`.**
@@ -53,8 +58,8 @@ npm install
 npm test            # Jest
 npm run lint        # ESLint + Prettier + license headers
 npm run test:codex  # real Codex loader in a throwaway CODEX_HOME (CODEX=/path/to/codex to override)
-npm run package     # standard and OpenAI portal ZIPs in dist/
-agy plugin validate "dist/elastic-agent-plugin-$(jq -r .version plugin.json).zip"  # optional
+npm run package     # standard, OpenAI portal and Antigravity ZIPs in dist/
+agy plugin validate "dist/elastic-agent-plugin-$(jq -r .version plugin.json)-antigravity.zip"  # optional
 ```
 
 ## Code style
