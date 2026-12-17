@@ -133,30 +133,6 @@ describe('Agent Plugins format (all clients)', () => {
     }
   });
 
-  it('keeps the Antigravity manifest in step with plugin.json [AGY]', () => {
-    // Antigravity needs top-level displayName, logo and suggestedPrompts, which
-    // plugin.json can't carry. Its native manifest takes precedence, so it mirrors
-    // plugin.json, and needs the $schema (for mcp.json) and a version.
-    const agy = readJson('.antigravity-plugin/plugin.json');
-    expect(agy.$schema).toBe(manifest.$schema);
-    for (const key of [
-      'name',
-      'version',
-      'description',
-      'author',
-      'homepage',
-      'repository',
-      'license',
-      'keywords',
-    ]) {
-      expect(agy[key]).toEqual(manifest[key]);
-    }
-    expect(agy.displayName).toBe(ui.displayName);
-    expect(agy.suggestedPrompts).toEqual(ui.defaultPrompt);
-    expect(agy.logo).toMatch(/^assets\//);
-    expect(existsSync(join(pluginDir, agy.logo))).toBe(true);
-  });
-
   it('adds the Antigravity manifest only to the Antigravity ZIP [AGY]', () => {
     const work = mkdtempSync(join(tmpdir(), 'elastic-package-test-'));
     const archive = join(work, `elastic-agent-plugin-${manifest.version}`);
@@ -173,9 +149,20 @@ describe('Agent Plugins format (all clients)', () => {
       execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
       execFileSync('unzip', ['-q', `${archive}-antigravity.zip`, '-d', agy]);
       expect(existsSync(join(standard, '.antigravity-plugin'))).toBe(false);
-      const dir = '.antigravity-plugin';
-      execFileSync('diff', ['-r', join(pluginDir, dir), join(agy, dir)]);
-      rmSync(join(agy, dir), { recursive: true });
+      // Antigravity reads these only at the top level of its own manifest.
+      const dir = join(agy, '.antigravity-plugin');
+      expect(
+        JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8')),
+      ).toEqual({
+        ...manifest,
+        displayName: ui.displayName,
+        logo: 'assets/elastic-glyph.svg',
+        suggestedPrompts: ui.defaultPrompt,
+      });
+      expect(existsSync(join(pluginDir, 'assets/elastic-glyph.svg'))).toBe(
+        true,
+      );
+      rmSync(dir, { recursive: true });
       execFileSync('diff', ['-qr', standard, agy]);
     } finally {
       rmSync(work, { recursive: true, force: true });

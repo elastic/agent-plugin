@@ -67,10 +67,17 @@ package_openai() {
 }
 
 package_antigravity() {
-  # Enhance the standard ZIP with the Antigravity manifest file
-  # because Antigravity can only read logo from their native plugin.json.
+  # Antigravity reads displayName, logo and suggestedPrompts only from the top level of its own
+  # manifest, so ship the standard ZIP with a generated .antigravity-plugin/plugin.json.
+  mkdir "$work/.antigravity-plugin"
+  jq '. + {
+    displayName: .extensions["com.openai"].interface.displayName,
+    logo: "assets/elastic-glyph.svg",
+    suggestedPrompts: .extensions["com.openai"].interface.defaultPrompt
+  }' "$ROOT/plugin.json" > "$work/.antigravity-plugin/plugin.json"
+  touch -r "$ROOT/plugin.json" "$work/.antigravity-plugin/plugin.json"
   cp "$work/$package.zip" "$work/$package-antigravity.zip"
-  (cd "$ROOT" && zip -q -X "$work/$package-antigravity.zip" .antigravity-plugin/plugin.json)
+  (cd "$work" && zip -q -X "$package-antigravity.zip" .antigravity-plugin/plugin.json)
 }
 
 for target in ${targets[@]+"${targets[@]}"}; do
