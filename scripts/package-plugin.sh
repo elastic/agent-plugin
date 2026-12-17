@@ -91,5 +91,6 @@ for target in ${targets[@]+"${targets[@]}"}; do
   esac
 done
 
+built=$(cd "$work" && echo *.zip)
 mv "$work"/*.zip "$output_dir/"
-echo "Built $(cd "$output_dir" && ls "$package"*.zip | tr '\n' ' ')in $output_dir"
+echo "Built $built in $output_dir"
