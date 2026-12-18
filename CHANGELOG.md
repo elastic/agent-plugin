@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+### Added
+
+- chore: sync agent-skills 0.9.1 (#44)
+- feat: add Antigravity manifest for display name, logo and starter prompts (#38)
+
 ## [0.1.0] - 2026-12-16
 
 ### Added

@@ -133,6 +133,42 @@ describe('Agent Plugins format (all clients)', () => {
     }
   });
 
+  it('adds the Antigravity manifest only to the Antigravity ZIP [AGY]', () => {
+    const work = mkdtempSync(join(tmpdir(), 'elastic-package-test-'));
+    const archive = join(work, `elastic-agent-plugin-${manifest.version}`);
+    const standard = join(work, 'standard');
+    const agy = join(work, 'antigravity');
+    try {
+      execFileSync('bash', [
+        join(pluginDir, 'scripts/package-plugin.sh'),
+        '--target',
+        'antigravity',
+        work,
+      ]);
+      expect(existsSync(`${archive}-openai-submission.zip`)).toBe(false);
+      execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);
+      execFileSync('unzip', ['-q', `${archive}-antigravity.zip`, '-d', agy]);
+      expect(existsSync(join(standard, '.antigravity-plugin'))).toBe(false);
+      // Antigravity reads these only at the top level of its own manifest.
+      const dir = join(agy, '.antigravity-plugin');
+      expect(
+        JSON.parse(readFileSync(join(dir, 'plugin.json'), 'utf8')),
+      ).toEqual({
+        ...manifest,
+        displayName: ui.displayName,
+        logo: 'assets/elastic-glyph.svg',
+        suggestedPrompts: ui.defaultPrompt,
+      });
+      expect(existsSync(join(pluginDir, 'assets/elastic-glyph.svg'))).toBe(
+        true,
+      );
+      rmSync(dir, { recursive: true });
+      execFileSync('diff', ['-qr', standard, agy]);
+    } finally {
+      rmSync(work, { recursive: true, force: true });
+    }
+  });
+
   const skillsDir = join(pluginDir, 'skills');
   const dirs = readdirSync(skillsDir).filter((d) =>
     statSync(join(skillsDir, d)).isDirectory(),
@@ -159,6 +195,8 @@ describe('OpenAI plugin directory submission', () => {
     try {
       execFileSync('bash', [
         join(pluginDir, 'scripts/package-plugin.sh'),
+        '--target',
+        'openai',
         work,
       ]);
       execFileSync('unzip', ['-q', `${archive}.zip`, '-d', standard]);

@@ -32,7 +32,7 @@ on:
 env:
   # Keep in sync with ci.yml (Renovate bumps both).
   # renovate: datasource=npm depName=@openai/codex
-  CODEX_VERSION: 0.175.0
+  CODEX_VERSION: 0.177.1
 
 jobs:
   check:
@@ -164,6 +164,7 @@ jobs:
           gh release create "$TAG" \
             --verify-tag \
             --title "v${VERSION}" \
-            --notes "Use elastic-agent-plugin-${VERSION}.zip for client installs. The openai-submission ZIP is for the OpenAI portal only. See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for changes." \
+            --notes "Use elastic-agent-plugin-${VERSION}.zip for client installs, or the antigravity ZIP for Antigravity. The openai-submission ZIP is for the OpenAI portal only. See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$TAG/CHANGELOG.md) for changes." \
             "dist/elastic-agent-plugin-${VERSION}.zip" \
-            "dist/elastic-agent-plugin-${VERSION}-openai-submission.zip"
+            "dist/elastic-agent-plugin-${VERSION}-openai-submission.zip" \
+            "dist/elastic-agent-plugin-${VERSION}-antigravity.zip"

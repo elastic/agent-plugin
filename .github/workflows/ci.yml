@@ -32,7 +32,7 @@ permissions:
 env:
   # Keep in sync with release-tag.yml (Renovate bumps both).
   # renovate: datasource=npm depName=@openai/codex
-  CODEX_VERSION: 0.175.0
+  CODEX_VERSION: 0.177.1
 
 jobs:
   test:
