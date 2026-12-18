@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI coding agents working in this repository. `CLAUDE.md` is a symlink to this file.
+Guidance for AI coding agents working in this repository. `CLAUDE.md` is a one-line file that imports this one (`@AGENTS.md`), not a symlink.
 
 ## What this repo is
 

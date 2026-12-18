@@ -159,8 +159,8 @@ in `elastic/agent-skills`, not here.
 
 ## Releasing
 
-See [RELEASING.md](./RELEASING.md). For contribution conventions, see
-[CONTRIBUTING.md](./CONTRIBUTING.md).
+See [RELEASING.md](https://github.com/elastic/agent-plugin/blob/main/RELEASING.md). For contribution conventions, see
+[CONTRIBUTING.md](https://github.com/elastic/agent-plugin/blob/main/CONTRIBUTING.md).
 
 ## License
 
