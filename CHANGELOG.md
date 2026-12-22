@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- chore: sync agent-skills 0.9.2 (#57)
+
 ## [0.1.1] - 2026-12-18
 
 ### Added
